@@ -2,5 +2,7 @@
 !.gitignore
 !copyright/
 !copyright/**
+!scopes/
+!scopes/**
 !.name
 !icon.png
