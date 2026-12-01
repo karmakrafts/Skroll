@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 Karma Krafts & associates
+ * Copyright 2026 Karma Krafts
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,6 @@
 
 import dev.karmakrafts.conventions.GitLabCI
 import dev.karmakrafts.conventions.apache2License
-import dev.karmakrafts.conventions.authenticatedSonatype
 import dev.karmakrafts.conventions.defaultDependencyLocking
 import dev.karmakrafts.conventions.setRepository
 import dev.karmakrafts.conventions.signPublications
@@ -28,19 +27,22 @@ plugins {
     alias(libs.plugins.karmaConventions)
     signing
     `maven-publish`
-    alias(libs.plugins.gradleNexus)
 }
 
 group = "dev.karmakrafts.skroll"
 version = GitLabCI.getDefaultVersion(libs.versions.skroll)
 
 subprojects {
-    apply<MavenPublishPlugin>()
-    apply<SigningPlugin>()
-
     group = rootProject.group
     version = rootProject.version
     if (GitLabCI.isCI) defaultDependencyLocking()
+
+    if ("benchmarks" in project.name) return@subprojects
+
+    apply {
+        plugin<MavenPublishPlugin>()
+        plugin<SigningPlugin>()
+    }
 
     publishing {
         apache2License()
@@ -51,8 +53,4 @@ subprojects {
     signing {
         signPublications()
     }
-}
-
-nexusPublishing {
-    authenticatedSonatype()
 }

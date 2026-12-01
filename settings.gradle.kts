@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 Karma Krafts & associates
+ * Copyright 2026 Karma Krafts
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+import java.time.Duration
 
 rootProject.name = "skroll"
 
@@ -28,8 +28,7 @@ pluginManagement {
     }
 }
 
-@Suppress("UnstableApiUsage")
-dependencyResolutionManagement {
+@Suppress("UnstableApiUsage") dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
@@ -38,6 +37,21 @@ dependencyResolutionManagement {
     }
 }
 
+plugins {
+    id("org.gradle.toolchains.foojay-resolver") version "1.0.0"
+    id("com.gradleup.nmcp.settings") version "1.6.2"
+}
+
+nmcpSettings {
+    providers.environmentVariable("OSSRH_USERNAME").orNull?.let { username ->
+        centralPortal {
+            uploadSnapshotsParallelism = Runtime.getRuntime().availableProcessors() * 4
+            this.username = username
+            password = providers.environmentVariable("OSSRH_PASSWORD").get()
+            validationTimeout = Duration.ofMinutes(30)
+        }
+    }
+}
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 include("skroll-api")
-include("skroll-core")
-include("skroll-ktor")
