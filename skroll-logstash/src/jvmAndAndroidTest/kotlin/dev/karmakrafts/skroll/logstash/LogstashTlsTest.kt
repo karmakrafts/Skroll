@@ -24,6 +24,7 @@ import dev.karmakrafts.skroll.api.ExperimentalLoggingApi
 import dev.karmakrafts.skroll.api.logger.Level
 import io.ktor.network.tls.addKeyStore
 import io.ktor.network.tls.certificates.buildKeyStore
+import io.ktor.network.tls.extensions.HashAlgorithm
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -148,6 +149,8 @@ class LogstashTlsTest {
     private fun keyStore(domain: String = "localhost"): KeyStore = buildKeyStore {
         certificate("logstash") {
             password = this@LogstashTlsTest.password
+            hash = HashAlgorithm.SHA256
+            keySizeInBits = 2048
             domains = listOf(domain)
         }
     }
