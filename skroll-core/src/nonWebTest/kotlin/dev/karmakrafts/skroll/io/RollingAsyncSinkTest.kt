@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.io
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readString
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,9 +32,11 @@ import kotlin.time.Clock.System
 /** Checks rolling-file contents, post-write byte thresholds, ring reuse, and filename options. */
 class RollingAsyncSinkTest {
     private fun getTestBasePath(name: String): Path {
-        val workingDir = SystemFileSystem.resolve(Path("."))
-        val directory = Path(workingDir, "test_rolling_async_sink_${name}_${System.now().toEpochMilliseconds()}")
-        SystemFileSystem.createDirectories(directory)
+        val directory = Path(
+            SystemTemporaryDirectory,
+            "test_rolling_async_sink_${name}_${System.now().toEpochMilliseconds()}_${Random.nextLong()}"
+        )
+        SystemFileSystem.createDirectories(directory, mustCreate = true)
         return Path(directory, "test.log")
     }
 

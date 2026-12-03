@@ -21,8 +21,10 @@ package dev.karmakrafts.skroll.io
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readString
 import kotlinx.io.writeString
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,7 +32,10 @@ import kotlin.time.Clock.System
 
 /** Checks queued file writes, preservation of existing content, and draining on close. */
 class AsyncSinkTest {
-    private fun getTestPath(name: String) = Path("test_async_sink_${name}_${System.now().toEpochMilliseconds()}.log")
+    private fun getTestPath(name: String) = Path(
+        SystemTemporaryDirectory,
+        "test_async_sink_${name}_${System.now().toEpochMilliseconds()}_${Random.nextLong()}.log"
+    )
 
     private fun cleanup(path: Path) {
         if (SystemFileSystem.exists(path)) {
