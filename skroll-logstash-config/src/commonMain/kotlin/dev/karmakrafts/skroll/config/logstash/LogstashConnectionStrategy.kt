@@ -31,12 +31,20 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Built-in destination selection strategies for the Logstash TCP appender. */
+/** Serializable destination policies whose reference-backed options are resolved when building the appender. */
 @ExperimentalLoggingApi
 @Serializable
 sealed class LogstashConnectionStrategy {
     internal abstract fun asStrategy(config: SerializableConfig): DestinationConnectionStrategy
 
+    /**
+     * Tries targets in order and returns to the primary after a sufficiently long-lived connection.
+     * Expiring a secondary connection also forces a primary retry, independently of that threshold.
+     *
+     * @property minConnectionTimeBeforePrimary Finite, nonnegative connection lifetime needed for a primary retry.
+     * @property secondaryConnectionTTL Positive, finite secondary connection lifetime, or null for no rotation.
+     * The primary connection has no lifetime limit.
+     */
     @SerialName("prefer_primary")
     @Serializable
     data class PreferPrimary(
@@ -51,6 +59,11 @@ sealed class LogstashConnectionStrategy {
         )
     }
 
+    /**
+     * Advances through destinations in order, wrapping after the final target.
+     *
+     * @property connectionTTL Positive, finite connection lifetime for every target, or null for no rotation.
+     */
     @SerialName("round_robin")
     @Serializable
     data class RoundRobin(
@@ -60,6 +73,11 @@ sealed class LogstashConnectionStrategy {
             RoundRobinStrategy(connectionTTL.resolveTemplate(config))
     }
 
+    /**
+     * Selects a random destination on each attempt, possibly selecting the same target again.
+     *
+     * @property connectionTTL Positive, finite connection lifetime for every target, or null for no rotation.
+     */
     @SerialName("random")
     @Serializable
     data class Random(

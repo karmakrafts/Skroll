@@ -51,8 +51,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
+/** Exercises the registered serializable appender factory through runtime creation and loopback TCP delivery. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashConfigTcpTest {
+    /** Installs the default backend and registers the core and Logstash configuration extensions. */
     @BeforeTest
     fun setup() {
         Backend.set(DefaultBackend)
@@ -60,6 +62,7 @@ class LogstashConfigTcpTest {
         SerializableConfig uses LogstashConfigExtension
     }
 
+    /** Checks runtime caching, resolved options, filtering, JSON field customization, startup, and shutdown EOF. */
     @Test
     fun `Registered factory delivers filtered JSON lines and closes the connection`() = runBlocking {
         val selector = SelectorManager(Dispatchers.IO)

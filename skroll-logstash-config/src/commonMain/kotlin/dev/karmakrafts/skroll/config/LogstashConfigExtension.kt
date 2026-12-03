@@ -24,7 +24,11 @@ import dev.karmakrafts.skroll.config.extension.ConfigExtension
 import dev.karmakrafts.skroll.config.extension.ConfigExtensionRegistrar
 import dev.karmakrafts.skroll.logstash.LogstashAppender as LogstashAppenderImpl
 
-/** Registers the Logstash TCP appender for use in serializable configurations. */
+/**
+ * Adds the serializable `logstash` appender type to Skroll configuration loading.
+ * Resolves templates and attaches each runtime appender before starting its writer; if attachment
+ * or startup fails, stops that appender before propagating the failure.
+ */
 @ExperimentalLoggingApi
 object LogstashConfigExtension : ConfigExtension {
     override fun ConfigExtensionRegistrar.register() {

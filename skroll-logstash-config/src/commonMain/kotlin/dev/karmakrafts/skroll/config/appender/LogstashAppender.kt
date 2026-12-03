@@ -32,7 +32,33 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Serializable TCP appender options. Durations are ISO-8601 strings; destinations use host[:port]. */
+/**
+ * Serializable `logstash` appender definition resolved into a runtime [LogstashConfig].
+ *
+ * Values can be supplied directly or through configuration references. Runtime construction validates
+ * resolved limits and endpoints; this definition does not expose custom transports, listeners, or TLS builders.
+ *
+ * @property destinations Nonempty endpoint list; each string accepts `host[:port]` or `[IPv6][:port]`.
+ * @param pattern Formatting pattern, defaulting to the message alone.
+ * @param formatter Registered formatter name, defaulting to `default`.
+ * @param filter Serializable event predicate resolved when the appender is attached.
+ * @param name Optional appender identifier.
+ * @property connectionStrategy Destination selection and optional connection rotation policy.
+ * @property ringBufferSize Positive power-of-two event queue capacity.
+ * @property appendTimeout Full-queue wait: zero drops, negative or positive infinity waits indefinitely,
+ * and other positive durations bound the wait.
+ * @property reconnectionDelay Positive, finite minimum retry interval per destination.
+ * @property connectionTimeout Nonnegative, finite connection limit; zero disables it.
+ * @property writeTimeout Nonnegative, finite write/flush limit; zero disables it.
+ * @property writeBufferSize Nonnegative batch byte target; zero disables batching.
+ * @property keepAliveDuration Positive, finite idle heartbeat interval, or null to disable heartbeats.
+ * @property keepAliveMessage Verbatim UTF-8 heartbeat text when no byte payload is supplied.
+ * @property keepAliveBytes Optional raw heartbeat bytes overriding [keepAliveMessage].
+ * @property shutdownGracePeriod Nonnegative, finite drain period before writer cancellation.
+ * @property flushTimeout Positive, finite limit for waiting on flush barriers.
+ * @property tls Enables the built-in transport's default TLS configuration; supported on JVM/Android only.
+ * @property encoder JSON event field and framing options.
+ */
 @ExperimentalLoggingApi
 @SerialName("logstash")
 @Serializable

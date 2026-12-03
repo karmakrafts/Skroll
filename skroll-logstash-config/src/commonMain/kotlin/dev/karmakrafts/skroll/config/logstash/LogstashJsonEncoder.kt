@@ -27,7 +27,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import dev.karmakrafts.skroll.logstash.LogstashJsonEncoder as LogstashJsonEncoderImpl
 
-/** JSON Lines encoder options. A field name of `[ignore]` omits that field. */
+/**
+ * Serializable options for the runtime UTF-8 JSON event encoder.
+ * Map containers and their values are resolved against the owning configuration before construction.
+ *
+ * @property customFields JSON fields merged over the encoder's standard event fields.
+ * @property fieldNames Mapping from original names to output names; `[ignore]` removes a field after merging.
+ * @property lineSeparator Text appended to each JSON object, normally a newline.
+ */
 @ExperimentalLoggingApi
 @Serializable
 data class LogstashJsonEncoder(

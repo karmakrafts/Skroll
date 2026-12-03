@@ -53,8 +53,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+/** Checks serializable Logstash defaults, reference resolution, encoder options, validation, and round trips. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashConfigTest {
+    /** Installs the default backend and registers the core and Logstash configuration extensions. */
     @BeforeTest
     fun setup() {
         Backend.set(DefaultBackend)
@@ -68,6 +70,7 @@ class LogstashConfigTest {
         return assertIs<LogstashAppender>(SerializableConfig.load(source).appenders.single())
     }
 
+    /** Compares resolved transport, strategy, formatting, naming, and filter defaults with runtime defaults. */
     @Test
     fun `Defaults match the runtime configuration`() {
         val appender = load(""""destinations": ["localhost"]""")
@@ -95,6 +98,7 @@ class LogstashConfigTest {
         assertTrue(appender.filter.resolve()(Logger("test"), Level.INFO, "message", null))
     }
 
+    /** Verifies endpoint parsing and preservation of zero/negative durations, raw heartbeat bytes, and nulls. */
     @Test
     fun `Transport options are resolved without losing zero negative or nullable values`() {
         val config = load(
@@ -132,6 +136,7 @@ class LogstashConfigTest {
         assertNull(nullable.asLogstashConfig().keepAliveBytes)
     }
 
+    /** Checks that each serialized strategy creates the matching runtime policy with its configured lifetimes. */
     @Test
     fun `All built in strategies retain their options`() {
         fun strategy(value: String) =
@@ -153,6 +158,7 @@ class LogstashConfigTest {
         assertNull(strategy("""{"type": "random", "connection_ttl": null}""").connectionTTL(0))
     }
 
+    /** Verifies providers and contextual templates resolve inside endpoints, transport limits, strategies, and JSON. */
     @Test
     fun `Providers and contextual templates resolve in nested options`() {
         SerializableConfig uses ConfigExtension {
@@ -203,6 +209,7 @@ class LogstashConfigTest {
         ).decodeToString().trimEnd()
     ).jsonObject
 
+    /** Checks structured custom values, field renaming and omission, Unicode text, and CRLF output framing. */
     @Test
     fun `Json encoder preserves structured fields renaming omission and framing`() {
         val appender = load(
@@ -228,6 +235,7 @@ class LogstashConfigTest {
         assertTrue(bytes.decodeToString().endsWith("\r\n"))
     }
 
+    /** Verifies serialization round trips preserve appender equality and nested runtime timing options. */
     @OptIn(InternalConfigApi::class)
     @Test
     fun `Serializable appender round trips including nested strategies`() {
@@ -247,6 +255,7 @@ class LogstashConfigTest {
         assertEquals(10.seconds, restored.asLogstashConfig().connectionStrategy.connectionTTL(0))
     }
 
+    /** Checks malformed endpoints and invalid transport or strategy limits fail during runtime conversion. */
     @Test
     fun `Invalid destinations and transport settings fail before starting an appender`() {
         val options = listOf(
@@ -275,6 +284,7 @@ class LogstashConfigTest {
         }
     }
 
+    /** Checks missing destinations, unknown strategy types, invalid durations, and unresolved provider references. */
     @Test
     fun `Missing destinations unknown strategies and malformed durations are rejected`() {
         assertFailsWith<SerializationException> { load(""""name": "missing"""") }
@@ -289,6 +299,7 @@ class LogstashConfigTest {
         }
     }
 
+    /** Checks that serialized TLS enablement preserves the runtime platform's support or rejection behavior. */
     @Test
     fun `Tls preserves runtime platform validation`() {
         val supported = try {
