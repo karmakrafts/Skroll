@@ -24,14 +24,16 @@ import kotlinx.coroutines.test.TestScope
 import org.jetbrains.annotations.TestOnly
 
 /**
- * A [Element] that stores a [TestScope].
+ * Carries a coroutine test scope in a Skroll logger's [Context].
  *
- * @property scope The [TestScope] to be stored in the context.
+ * [TestBackend.setupTestContext] inserts this element when [TestBackend.testScope] is set.
+ *
+ * @property scope Scope associated with logging in the current test.
  */
 @TestOnly
 data class TestScopeElement(val scope: TestScope) : Element {
     /**
-     * The key for [TestScopeElement].
+     * Typed context key used to retrieve the test scope element.
      */
     companion object Key : Context.Key<TestScopeElement>
 

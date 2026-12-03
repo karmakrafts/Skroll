@@ -27,6 +27,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
+/**
+ * Exercises synchronous and coroutine-based logging through [TestBackend].
+ */
 class TestLoggingTest {
     private fun Logger.printTestMessages() {
         trace { "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam" }
@@ -37,11 +40,13 @@ class TestLoggingTest {
         fatal { "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam" }
     }
 
+    /** Installs the shared test backend before each logging scenario. */
     @BeforeTest
     fun setup() {
         Backend.set(TestBackend)
     }
 
+    /** Emits messages at every severity through a synchronously created logger. */
     @Test
     fun `Blocking test`() {
         val logger = Logger()
@@ -50,6 +55,7 @@ class TestLoggingTest {
         }
     }
 
+    /** Emits messages from a child coroutine with its name captured in the logger context. */
     @Test
     fun `Suspending test`() = runTest {
         TestBackend.withTestScope {

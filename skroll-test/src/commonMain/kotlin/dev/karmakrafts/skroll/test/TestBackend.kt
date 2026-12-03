@@ -34,10 +34,13 @@ import org.jetbrains.annotations.TestOnly
 import kotlin.concurrent.atomics.AtomicReference
 
 /**
- * A specialized [Backend] for testing purposes.
+ * Test-oriented Skroll backend that delegates to [DefaultBackend].
  *
- * This backend provides utilities to easily configure and use Lognity in tests,
- * including support for [TestScope] and temporary configuration changes.
+ * Installs a debug-level console configuration on initialization. Loggers receive a default
+ * name of `CUT` and, while [testScope] is set, a [TestScopeElement] and platform-specific
+ * test logger. Install this backend with [Backend.set] before creating test loggers.
+ *
+ * Configuration and [testScope] are shared state; overlapping test blocks are not isolated.
  */
 @TestOnly
 object TestBackend : Backend by DefaultBackend {
@@ -45,7 +48,9 @@ object TestBackend : Backend by DefaultBackend {
     internal val _testScope: AtomicReference<TestScope?> = AtomicReference(null)
 
     /**
-     * The current [TestScope] used by the backend.
+     * Scope attached to newly created test loggers, or `null` outside scoped test logging.
+     *
+     * Setting this selects the test logger path; it does not install this backend globally.
      */
     inline var testScope: TestScope?
         get() = _testScope.load()
@@ -67,11 +72,14 @@ object TestBackend : Backend by DefaultBackend {
     }
 
     /**
-     * Executes the given [block] with a temporary configuration.
+     * Runs [block] with [config] applied after the current configuration specification.
      *
-     * @param config The [ConfigSpec] to apply for the duration of the block.
-     * @param block The block of code to execute.
-     * @return The result of the [block].
+     * Restores the previous specification even if [block] throws. This temporarily changes
+     * the shared backend configuration rather than creating an isolated backend.
+     *
+     * @param config Additional configuration for the block.
+     * @param block Work to perform with the temporary configuration.
+     * @return The value produced by [block].
      */
     inline fun <reified R> withTestConfig( // @formatter:off
         crossinline config: ConfigSpec,
@@ -91,14 +99,15 @@ object TestBackend : Backend by DefaultBackend {
     }
 
     /**
-     * Executes the given [block] within a [TestScope] and a temporary configuration.
+     * Runs [block] in the contextual test scope with additional backend configuration.
      *
-     * This function sets the [testScope] for the duration of the block and applies
-     * the provided [config].
+     * Sets [testScope] before invoking [block]. On exit, including failure, restores the
+     * previous configuration specification and clears [testScope] to `null`; it does not
+     * restore an enclosing test scope and is not intended for overlapping or nested use.
      *
-     * @param config The [ConfigSpec] to apply for the duration of the block.
-     * @param block The block of code to execute.
-     * @return The result of the [block].
+     * @param config Configuration applied after the existing specification.
+     * @param block Suspending work performed with the contextual scope as its receiver.
+     * @return The value produced by [block].
      */
     context(scope: TestScope) suspend inline fun <reified R> withTestScope( // @formatter:off
         crossinline config: ConfigSpec = {},
@@ -120,10 +129,10 @@ object TestBackend : Backend by DefaultBackend {
     }
 
     /**
-     * Sets up the test context for the given [ContextBuilder].
+     * Adds the default logger name `CUT` to the contextual builder.
      *
-     * This adds a default logger name "CUT" and the current [testScope] (if present)
-     * to the context.
+     * Also adds [TestScopeElement] when [testScope] is non-null. Logger-specific context
+     * is applied afterwards by [createLogger] and can replace these defaults.
      */
     context(builder: ContextBuilder)
     fun setupTestContext() = with(builder) {
@@ -131,16 +140,6 @@ object TestBackend : Backend by DefaultBackend {
         testScope?.let(::TestScopeElement)?.let(::value)
     }
 
-    /**
-     * Creates a new [Logger] with the given name and context.
-     *
-     * If [testScope] is present, it returns an [AsyncTestLogger] to handle
-     * asynchronous logging in tests (e.g., for Karma).
-     *
-     * @param name The name of the logger.
-     * @param contextSpec The [ContextSpec] to configure the logger's context.
-     * @return A new [Logger] instance.
-     */
     override fun createLogger(name: String?, contextSpec: ContextSpec): Logger {
         if (testScope != null) { // If we in a test scope, use async test logger for console workaround
             return AsyncTestLogger(Config(configSpec), Context {
