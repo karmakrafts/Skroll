@@ -24,6 +24,7 @@ import dev.karmakrafts.skroll.format.SimpleFormatter
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.State
 
+/** Measures direct console appends with the default formatter and an always-accepting filter. */
 @State(Scope.Benchmark)
 open class ConsoleAppenderBenchmark : AbstractAppenderBenchmark<ConsoleAppender>() {
     override val appender: ConsoleAppender = ConsoleAppender(

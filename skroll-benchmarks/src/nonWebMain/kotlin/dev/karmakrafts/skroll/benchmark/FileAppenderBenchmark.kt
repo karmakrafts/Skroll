@@ -27,6 +27,7 @@ import kotlinx.benchmark.TearDown
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
+/** Measures direct formatted file appends to `benchmark.txt` without logger dispatch. */
 @State(Scope.Benchmark)
 open class FileAppenderBenchmark : AbstractAppenderBenchmark<FileAppender>() {
     private val path: Path = Path("benchmark.txt")
@@ -38,6 +39,7 @@ open class FileAppenderBenchmark : AbstractAppenderBenchmark<FileAppender>() {
         path = path
     )
 
+    /** Deletes the benchmark output file if it exists. */
     @TearDown
     fun tearDown() {
         SystemFileSystem.delete(path, mustExist = false)

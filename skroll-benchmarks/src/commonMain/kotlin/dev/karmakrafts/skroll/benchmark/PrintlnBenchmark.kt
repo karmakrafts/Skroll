@@ -22,8 +22,10 @@ import kotlinx.benchmark.Benchmark
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.State
 
+/** Provides a direct standard-output baseline for the console logging benchmarks. */
 @State(Scope.Benchmark)
 open class PrintlnBenchmark {
+    /** Prints the fixed benchmark message with a trailing line separator. */
     @Benchmark
     fun run() {
         println("001100 010010 011110 100001 101101 110011")

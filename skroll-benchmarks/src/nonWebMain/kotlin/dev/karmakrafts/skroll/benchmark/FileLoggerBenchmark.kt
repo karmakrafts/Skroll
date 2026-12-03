@@ -28,8 +28,14 @@ import kotlinx.benchmark.TearDown
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
+/**
+ * Measures logger dispatch to `file_logger_benchmark.log` through a configured file appender.
+ *
+ * Construction installs [DefaultBackend] and replaces the shared backend configuration.
+ */
 @State(Scope.Benchmark)
 open class FileLoggerBenchmark : AbstractLoggerBenchmark<Logger>() {
+    /** Holds the fixed output path shared by configuration and cleanup. */
     companion object {
         private const val PATH: String = "file_logger_benchmark.log"
     }
@@ -46,6 +52,7 @@ open class FileLoggerBenchmark : AbstractLoggerBenchmark<Logger>() {
 
     override val logger: Logger = Logger("FileLoggerBenchmark")
 
+    /** Deletes the logger's benchmark output file if it exists. */
     @TearDown
     fun tearDown() {
         SystemFileSystem.delete(Path(PATH), mustExist = false)

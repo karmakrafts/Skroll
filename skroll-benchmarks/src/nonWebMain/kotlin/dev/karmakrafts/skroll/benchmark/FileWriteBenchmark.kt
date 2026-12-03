@@ -28,16 +28,19 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.writeString
 
+/** Provides a buffered file-write baseline without Skroll formatting or logger dispatch. */
 @State(Scope.Benchmark)
 open class FileWriteBenchmark {
     private val path: Path = Path("file_benchmark.txt")
     private val sink: Sink = SystemFileSystem.sink(path).buffered()
 
+    /** Writes one fixed line to the buffered sink without explicitly flushing it. */
     @Benchmark
     fun run() {
         sink.writeString("001100 010010 011110 100001 101101 110011\n")
     }
 
+    /** Closes the sink and deletes the benchmark output file if it exists. */
     @TearDown
     fun tearDown() {
         sink.close()

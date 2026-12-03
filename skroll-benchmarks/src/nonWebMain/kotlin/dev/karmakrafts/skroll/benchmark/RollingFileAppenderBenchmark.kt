@@ -27,6 +27,11 @@ import kotlinx.benchmark.TearDown
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
+/**
+ * Measures direct rolling-file appends in the `rolling_file_benchmark` directory.
+ *
+ * Uses suffix-based rotation without timestamps and permits deletion of existing log files.
+ */
 @State(Scope.Benchmark)
 open class RollingFileAppenderBenchmark : AbstractAppenderBenchmark<RollingFileAppender>() {
     private val directory: Path = Path("rolling_file_benchmark")
@@ -45,6 +50,7 @@ open class RollingFileAppenderBenchmark : AbstractAppenderBenchmark<RollingFileA
         latestSuffix = ".latest"
     )
 
+    /** Deletes the files in the benchmark directory and then the directory itself. */
     @TearDown
     fun tearDown() {
         for (entry in SystemFileSystem.list(directory)) {

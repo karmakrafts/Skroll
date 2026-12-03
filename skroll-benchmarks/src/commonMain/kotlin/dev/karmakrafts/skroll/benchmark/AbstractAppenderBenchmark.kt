@@ -24,14 +24,22 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.logger.NoopLogger
 import kotlinx.benchmark.Benchmark
 
+/**
+ * Measures direct appender throughput without the default logger's dispatch pipeline.
+ *
+ * @param A Appender implementation under measurement.
+ */
 abstract class AbstractAppenderBenchmark<A : Appender> {
+    /** Destination used for each measured append operation. */
     protected abstract val appender: A
 
+    /** Enabled trace-level logger supplying metadata without performing its own dispatch. */
     protected val dummyLogger: Logger = object : Logger by NoopLogger {
         override var isEnabled: Boolean = true
         override var level: Level = Level.TRACE
     }
 
+    /** Appends one fixed info-level message without a marker. */
     @Benchmark
     fun run() {
         appender.append(dummyLogger, Level.INFO, "001100 010010 011110 100001 101101 110011", null)

@@ -25,6 +25,11 @@ import dev.karmakrafts.skroll.config.systemConsoleAppender
 import kotlinx.benchmark.Scope
 import kotlinx.benchmark.State
 
+/**
+ * Measures logger dispatch through the platform's system console appender.
+ *
+ * Construction installs [DefaultBackend] and replaces the shared backend configuration.
+ */
 @State(Scope.Benchmark)
 open class ConsoleLoggerBenchmark : AbstractLoggerBenchmark<Logger>() {
     init {

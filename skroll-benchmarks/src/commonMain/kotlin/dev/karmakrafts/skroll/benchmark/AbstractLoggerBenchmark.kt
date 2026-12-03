@@ -21,9 +21,16 @@ package dev.karmakrafts.skroll.benchmark
 import dev.karmakrafts.skroll.api.logger.Logger
 import kotlinx.benchmark.Benchmark
 
+/**
+ * Measures info-level message submission through a configured Skroll logger.
+ *
+ * @param L Logger implementation under measurement.
+ */
 abstract class AbstractLoggerBenchmark<L : Logger> {
+    /** Logger whose message evaluation and dispatch are included in the measurement. */
     protected abstract val logger: L
 
+    /** Submits one fixed message through the logger's lazy info-level API. */
     @Benchmark
     fun run() {
         logger.info { "001100 010010 011110 100001 101101 110011" }
