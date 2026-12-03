@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="skroll-logstash-source" pattern="file[skroll.skroll-logstash*]:*//*" />
+</component>
