@@ -38,12 +38,9 @@ internal class KtorClientLoggerAdapter( // @formatter:off
 }
 
 /**
- * Returns a Ktor [io.ktor.client.plugins.logging.Logger] that delegates to this Lognity [Logger].
+ * Creates a logger for Ktor's client logging plugin that sends every message to this Skroll logger.
  *
- * This is a lightweight adapter so you can plug Lognity into Ktor APIs expecting a Ktor logger.
- * The returned logger will forward log messages to the underlying Lognity logger implementation.
- *
- * @param targetLevel The level at which all messages for the given client should be logged.
+ * @param targetLevel Skroll severity used for all messages, independent of Ktor's logging detail setting.
  */
 @Suppress("NOTHING_TO_INLINE")
 inline fun Logger.asKtorClientLogger(
