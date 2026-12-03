@@ -49,13 +49,20 @@ import kotlin.time.Clock.System
 import kotlin.time.Duration
 
 /**
- * Asynchronous TCP appender for Logstash, using a single coroutine writer and a bounded queue.
- * Messages received from Lognity are already formatted; [encoder] supplies the wire representation.
+ * Queues formatted Skroll messages for encoding and TCP transmission by a single coroutine writer.
  *
- * Construction starts the writer unless [autoStart] is false. Call [stop] or [stopSuspend] on shutdown
- * to drain accepted events within the configured grace period. Stopped instances cannot be restarted.
- * [flush] is a FIFO barrier for previously accepted events, not an acknowledgement from Logstash.
- * TCP cannot guarantee delivery: reconnection can lose or duplicate events after a partial write.
+ * Queue saturation follows [LogstashConfig.appendTimeout]; blocking append calls can therefore wait.
+ * Flush operations are FIFO barriers for accepted events, not acknowledgements from Logstash.
+ * Reconnecting after a partial write can lose or duplicate events. Stop the appender on shutdown;
+ * it cannot be restarted once stopped.
+ *
+ * @param config Transport, queue, and lifecycle settings, defensively copied into [LogstashAppender.config].
+ * @property encoder Converts captured events to framed bytes on the writer coroutine.
+ * @param pattern Formatting pattern exposed to Skroll; defaults to the message alone.
+ * @param formatter Formatter exposed to Skroll; defaults to leaving messages unchanged.
+ * @param filter Predicate checked before an event is captured or queued.
+ * @param name Optional appender identifier.
+ * @param autoStart Whether construction starts the writer; otherwise call [start] explicitly.
  */
 @ExperimentalLoggingApi
 class LogstashAppender(
@@ -67,6 +74,7 @@ class LogstashAppender(
     override val name: String? = null,
     autoStart: Boolean = true
 ) : Appender, AutoCloseable {
+    /** Settings snapshot with copied destination and listener lists and copied keep-alive bytes. */
     val config: LogstashConfig = config.copy(
         destinations = config.destinations.toList(),
         listeners = config.listeners.toList(),
@@ -97,13 +105,16 @@ class LogstashAppender(
         }
     }
 
+    /** Whether startup has been requested and shutdown or writer termination has not occurred. */
     val isStarted: Boolean get() = started.load() && !stopped.load()
+    /** Number of events discarded by lifecycle or queue handling; encoding failures are excluded. */
     val droppedEventCount: Long get() = dropped.load()
 
     init {
         if (autoStart) start()
     }
 
+    /** Starts the writer once; repeated calls are harmless unless the appender has already stopped. */
     fun start() {
         check(!stopped.load()) { "A stopped LogstashAppender cannot be restarted" }
         if (started.compareAndSet(false, true)) worker.start()
@@ -144,9 +155,13 @@ class LogstashAppender(
         }
     }
 
+    /** Blocks while [stopSuspend] drains accepted events and releases writer resources. */
     fun stop() = runBlocking { stopSuspend() }
 
-    /** Cancellation of the caller still closes the writer and all its resources. */
+    /**
+     * Rejects new events and drains the queue within [LogstashConfig.shutdownGracePeriod], then cancels the writer.
+     * Cleanup waits for writer termination even if the caller is cancelled. Stopping is irreversible.
+     */
     suspend fun stopSuspend() {
         stopped.store(true)
         queue.close()

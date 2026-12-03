@@ -29,7 +29,12 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlin.time.TimeSource.Monotonic
 
-/** A TCP destination. IPv6 literals in [parse] must be enclosed in brackets. */
+/**
+ * TCP endpoint used by the Logstash writer.
+ *
+ * @property host Nonblank host without whitespace, brackets, commas, or slashes; IPv6 is stored unbracketed.
+ * @property port TCP port in 0..65535, defaulting to 4560.
+ */
 @ExperimentalLoggingApi
 data class LogstashDestination(val host: String, val port: Int = 4560) {
     init {
@@ -37,7 +42,15 @@ data class LogstashDestination(val host: String, val port: Int = 4560) {
         require(port in 0..65535) { "Destination port must be in 0..65535" }
     }
 
+    /** Parses textual endpoints with an optional port. */
     companion object {
+        /**
+         * Parses a trimmed hostname or bracketed IPv6 literal, optionally followed by `:port`.
+         * An omitted port uses 4560. Invalid endpoint syntax, disallowed host characters, or invalid
+         * ports throw [IllegalArgumentException]; hostnames and IPv6 contents are not resolved or validated here.
+         *
+         * @param value Endpoint such as `localhost:4560` or `[::1]:4560`.
+         */
         fun parse(value: String): LogstashDestination {
             val destination = value.trim()
             val host: String
@@ -66,17 +79,35 @@ data class LogstashDestination(val host: String, val port: Int = 4560) {
 }
 
 /**
- * Immutable programmatic TCP appender configuration, with LogstashTcpSocketAppender defaults.
+ * Programmatic settings validated when constructed and snapshotted by [LogstashAppender].
  *
- * [appendTimeout] is zero to drop on a full queue, negative to wait indefinitely, or positive to wait
- * for that duration. [connectionTimeout] and [writeTimeout] are zero to disable their timeout.
- * [keepAliveDuration] is null to disable heartbeats; [keepAliveMessage] is sent verbatim as UTF-8.
- * Use [keepAliveBytes] for another charset. [writeBufferSize] zero disables batching.
+ * Callbacks and strategies must be fast and safe for their calling threads. Listener callbacks must
+ * not flush or stop the appender because they may execute on its writer. Collections and byte arrays
+ * supplied here are not copied until an appender is constructed.
  *
- * [tls] enables TLS and configures Ktor's TLS builder. It is supported on JVM/Android only.
- * Native TLS requests fail at construction rather than silently falling back to plaintext.
- * [socketOptions] configures low-level TCP options. [socketFactory] permits custom transports.
- * Callbacks and strategies must be thread-safe, fast, and must not flush or stop this appender.
+ * @property destinations Nonempty ordered targets; index zero is the primary for [PreferPrimaryStrategy].
+ * @property connectionStrategy Chooses targets and optional connection lifetimes.
+ * @property ringBufferSize Queue capacity, required to be a positive power of two.
+ * @property appendTimeout Wait on a full queue: zero drops immediately, negative or positive infinity waits
+ * indefinitely, and other positive values bound the wait.
+ * @property reconnectionDelay Positive, finite minimum interval between attempts to the same destination.
+ * @property connectionTimeout Nonnegative, finite limit for connecting and TLS setup; zero disables the limit.
+ * @property writeTimeout Nonnegative, finite limit for each write/flush or graceful socket shutdown;
+ * zero disables the limit.
+ * @property writeBufferSize Nonnegative target byte size for batches; zero sends events individually.
+ * Oversized events are not split, and queued batches also flush when the queue becomes idle.
+ * @property keepAliveDuration Positive, finite idle interval for heartbeats, or null to disable them.
+ * @property keepAliveMessage Verbatim UTF-8 heartbeat payload when [keepAliveBytes] is null.
+ * @property keepAliveBytes Raw heartbeat payload overriding [keepAliveMessage]; an empty payload sends nothing.
+ * @property shutdownGracePeriod Nonnegative, finite time allowed to drain accepted events before cancellation.
+ * @property flushTimeout Positive, finite limit for waiting on a flush barrier.
+ * @property tls Optional Ktor TLS customization; null uses plaintext. The built-in transport supports TLS
+ * only on JVM/Android, and rejects Native TLS at configuration construction.
+ * @property socketOptions Low-level TCP options used by the built-in socket factory.
+ * @property socketFactory Transport provider used for connection attempts.
+ * @property listeners Lifecycle and event observers whose exceptions are isolated by the appender.
+ * @property dispatcher Execution dispatcher for the single writer coroutine.
+ * @property timeSource Clock for connection lifetimes, idle intervals, and per-destination retry timing.
  */
 @ExperimentalLoggingApi
 data class LogstashConfig(

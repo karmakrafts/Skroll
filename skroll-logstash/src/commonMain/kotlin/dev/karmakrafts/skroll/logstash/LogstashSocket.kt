@@ -37,24 +37,36 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Implementations must support cancellation of connect/write/flush, and nonblocking, idempotent close. */
+/** Creates writer-owned connections; connection attempts must respond to coroutine cancellation. */
 @ExperimentalLoggingApi
 fun interface LogstashSocketFactory {
+    /** Opens [destination] using [config], releasing partially acquired resources if the attempt fails. */
     suspend fun connect(destination: LogstashDestination, config: LogstashConfig): LogstashSocket
 }
 
+/** Writer transport whose suspending operations must be cancellable and whose close is nonblocking and idempotent. */
 @ExperimentalLoggingApi
 interface LogstashSocket {
+    /** Whether the transport has closed or detected peer closure. */
     val isClosed: Boolean
+    /** Writes all of [bytes], potentially buffering them until [flush]. */
     suspend fun write(bytes: ByteArray)
+    /** Flushes buffered output locally without requiring a remote acknowledgement. */
     suspend fun flush()
+    /** Finishes output gracefully; the default flushes and then closes the transport. */
     suspend fun shutdown() {
         flush(); close()
     }
 
+    /** Releases transport resources without blocking; safe to call again after shutdown or failure. */
     fun close()
 }
 
+/**
+ * Ktor TCP transport with configurable socket options and optional TLS.
+ * Each connection owns its selector and I/O scope; inbound bytes are discarded to detect peer closure.
+ * TLS uses the destination host as the server name before applying the caller's TLS customization.
+ */
 @ExperimentalLoggingApi
 object KtorLogstashSocketFactory : LogstashSocketFactory {
     override suspend fun connect(destination: LogstashDestination, config: LogstashConfig): LogstashSocket {

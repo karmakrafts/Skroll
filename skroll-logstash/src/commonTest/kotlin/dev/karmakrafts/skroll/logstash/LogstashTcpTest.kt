@@ -43,8 +43,10 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** Exercises the built-in transport against loopback TCP servers and checks the platform TLS guard. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashTcpTest {
+    /** Checks that shutdown drains a large Unicode payload through a small socket buffer before sending EOF. */
     @Test
     fun shutdownDrainsLargePayloadBeforeClosingSocket() = runBlocking {
         val selector = SelectorManager(Dispatchers.IO)
@@ -84,6 +86,7 @@ class LogstashTcpTest {
         }
     }
 
+    /** Verifies escaped and Unicode JSON messages arrive intact and shutdown closes the server's input stream. */
     @Test
     fun realTcpReceivesUnicodeJsonLinesAndEofOnShutdown() = runBlocking {
         val selector = SelectorManager(Dispatchers.IO)
@@ -129,6 +132,7 @@ class LogstashTcpTest {
         }
     }
 
+    /** Checks that a refused primary connection falls back to a live secondary and delivers the event. */
     @Test
     fun realTcpFailsOverFromRefusedConnection() = runBlocking {
         val selector = SelectorManager(Dispatchers.IO)
@@ -170,6 +174,7 @@ class LogstashTcpTest {
         }
     }
 
+    /** Verifies configuration rejects built-in TLS on platforms that do not support it; otherwise does nothing. */
     @Test
     fun nativeTlsIsRejectedBeforeAnyConnection() {
         if (!supportsLogstashTls) {

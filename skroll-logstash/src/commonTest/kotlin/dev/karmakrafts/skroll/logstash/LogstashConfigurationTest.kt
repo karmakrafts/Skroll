@@ -26,8 +26,10 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** Checks programmatic destination parsing, option validation, defaults, and built-in connection policies. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashConfigurationTest {
+    /** Checks default ports, explicit ports, surrounding whitespace, IPv4, and bracketed IPv6 endpoints. */
     @Test
     fun destinationsAcceptHostnamesIpv4AndBracketedIpv6() {
         assertEquals(LogstashDestination("localhost", 4560), LogstashDestination.parse("localhost"))
@@ -36,6 +38,7 @@ class LogstashConfigurationTest {
         assertEquals(LogstashDestination("::1", 5044), LogstashDestination.parse("[::1]:5044"))
     }
 
+    /** Verifies malformed hosts, port syntax, port ranges, and unbracketed IPv6 are rejected. */
     @Test
     fun invalidDestinationsAreRejected() {
         listOf("", ":5044", "host:", "host:-1", "host:65536", "host:abc", "::1", "[::1", "[::1]oops", "a b").forEach {
@@ -43,6 +46,7 @@ class LogstashConfigurationTest {
         }
     }
 
+    /** Checks that invalid destination lists, queue sizes, buffer sizes, and timing limits fail at construction. */
     @Test
     fun optionsValidateBeforeStartingIo() {
         assertFailsWith<IllegalArgumentException> { LogstashConfig(emptyList()) }
@@ -54,6 +58,7 @@ class LogstashConfigurationTest {
         assertFailsWith<IllegalArgumentException> { LogstashConfig(destinations, keepAliveDuration = 0.seconds) }
     }
 
+    /** Checks the default queue/batch sizes, retry and connection timing, admission timeout, and heartbeat text. */
     @Test
     fun defaultsMatchTcpAppender() {
         val config = config()
@@ -66,6 +71,7 @@ class LogstashConfigurationTest {
         assertEquals("\n", config.keepAliveMessage)
     }
 
+    /** Verifies primary retry thresholds, secondary lifetimes, and round-robin wraparound and expiration. */
     @Test
     fun strategiesSelectDestinationsAndExpiration() {
         val primary = PreferPrimaryStrategy(secondaryConnectionTTL = 20.seconds)
@@ -80,6 +86,7 @@ class LogstashConfigurationTest {
         assertEquals(50.milliseconds, roundRobin.connectionTTL(0))
     }
 
+    /** Checks equal seeds produce the same destination sequence and the sample reaches all three targets. */
     @Test
     fun randomStrategyIsReproducibleWithAnInjectedSeed() {
         val first = RandomDestinationStrategy(random = Random(42))

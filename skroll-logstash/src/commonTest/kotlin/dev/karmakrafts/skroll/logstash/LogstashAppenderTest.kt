@@ -43,11 +43,13 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** Exercises queue admission, connection recovery, framing, and lifecycle behavior with virtual time and sockets. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashAppenderTest {
     private val logger = TestLogger()
     private val plain = LogstashEncoder { (it.message + "\n").encodeToByteArray() }
 
+    /** Checks that both append paths defer socket I/O and a flush preserves their admission order. */
     @Test
     fun appendsAsynchronouslyAndFlushesInOrder() = runTest {
         val socket = RecordingSocket()
@@ -66,6 +68,7 @@ class LogstashAppenderTest {
         assertTrue(socket.isClosed)
     }
 
+    /** Checks that the default timeout drops a second event while a one-slot queue is full. */
     @Test
     fun fullQueueDropsImmediatelyByDefault() = runTest {
         val gate = CompletableDeferred<Unit>()
@@ -88,6 +91,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Verifies timed admission drops once at expiry and shutdown separately accounts for the queued event. */
     @Test
     fun positiveAppendTimeoutWaitsThenDropsExactlyOnce() = runTest {
         val appender = LogstashAppender(
@@ -113,6 +117,7 @@ class LogstashAppenderTest {
         assertEquals(2, appender.droppedEventCount)
     }
 
+    /** Verifies negative-timeout admission suspends until the connection gate releases queue capacity. */
     @Test
     fun negativeAppendTimeoutWaitsUntilSpaceIsAvailable() = runTest {
         val gate = CompletableDeferred<Unit>()
@@ -139,6 +144,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that shutdown counts both a dequeued, connection-blocked event and one still queued. */
     @Test
     fun shutdownAccountsForAnEventRemovedBeforeConnecting() = runTest {
         val dropped = mutableListOf<String>()
@@ -161,6 +167,7 @@ class LogstashAppenderTest {
         assertFalse(appender.isStarted)
     }
 
+    /** Checks that immediate shutdown counts queued work even before the writer has executed. */
     @Test
     fun zeroGraceShutdownAccountsForEventsBeforeWriterStarts() = runTest {
         val appender = LogstashAppender(config(RecordingSocket()).copy(shutdownGracePeriod = 0.seconds), plain)
@@ -170,6 +177,7 @@ class LogstashAppenderTest {
         assertFalse(appender.isStarted)
     }
 
+    /** Verifies immediate failover to a secondary and the retry delay before returning to the primary. */
     @Test
     fun failoverReconnectionAndPerDestinationDelay() = runTest {
         val attempts = mutableListOf<Pair<String, Long>>()
@@ -194,6 +202,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that a failed write closes its socket and retries the pending bytes on a new connection. */
     @Test
     fun failedWritesReconnectAndRetryTheBatch() = runTest {
         val broken = RecordingSocket { error("broken pipe") }
@@ -213,6 +222,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that a timed-out write is cancelled and retried through a working replacement socket. */
     @Test
     fun writeTimeoutReconnectsInsteadOfStallingTheQueue() = runTest {
         val blocked = RecordingSocket { awaitCancellation() }
@@ -234,6 +244,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Verifies that an unresponsive primary consumes only the configured connection timeout before failover. */
     @Test
     fun connectionTimeoutAttemptsTheNextDestination() = runTest {
         val socket = RecordingSocket()
@@ -259,6 +270,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks the configured heartbeat text and that an event restarts the idle countdown. */
     @Test
     fun idleKeepAliveUsesConfiguredBytesAndResetsAfterEvents() = runTest {
         val socket = RecordingSocket()
@@ -285,6 +297,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that round-robin expiration closes an idle connection and opens the next target. */
     @Test
     fun roundRobinTtlRotatesConnectionsWhileIdle() = runTest {
         val sockets = mutableListOf<RecordingSocket>()
@@ -310,6 +323,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that secondary expiration resets selection to primary regardless of the minimum lifetime. */
     @Test
     fun secondaryTtlReturnsToPrimaryEvenBeforeMinimumConnectionTime() = runTest {
         val attempts = mutableListOf<String>()
@@ -336,6 +350,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Verifies that empty heartbeat text sends nothing and a zero batch limit writes each event separately. */
     @Test
     fun emptyHeartbeatDisablesKeepAliveAndZeroBufferWritesEachEvent() = runTest {
         val socket = RecordingSocket()
@@ -357,6 +372,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that an out-of-range strategy result terminates the writer, fails a flush, and counts pending work. */
     @Test
     fun invalidCustomStrategyStopsWriterAndReleasesPendingFlush() = runTest {
         val failed = CompletableDeferred<Throwable>()
@@ -380,6 +396,7 @@ class LogstashAppenderTest {
         assertEquals(1, appender.droppedEventCount)
     }
 
+    /** Verifies that listener exceptions and one encoding failure do not prevent delivery of the next event. */
     @Test
     fun encodingAndListenerFailuresDoNotStopSubsequentEvents() = runTest {
         val failed = mutableListOf<String>()
@@ -406,6 +423,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks filtering, header/event/footer order, idempotent stop, post-stop drops, and restart rejection. */
     @Test
     fun filterRunsBeforeEncodingAndShutdownDrainsWithHeaderAndFooter() = runTest {
         val socket = RecordingSocket()
@@ -425,6 +443,7 @@ class LogstashAppenderTest {
         assertFailsWith<IllegalStateException> { appender.start() }
     }
 
+    /** Verifies that the flush barrier times out while the writer cannot establish a connection. */
     @Test
     fun flushTimesOutWhenDestinationIsUnavailable() = runTest {
         val appender = LogstashAppender(
@@ -441,6 +460,7 @@ class LogstashAppenderTest {
         }
     }
 
+    /** Checks that cancelling a producer waiting for capacity accounts for its undelivered event. */
     @Test
     fun cancelledProducerDoesNotLeaveAnEventInTheQueue() = runTest {
         val appender = LogstashAppender(
@@ -459,6 +479,7 @@ class LogstashAppenderTest {
         assertEquals(2, appender.droppedEventCount)
     }
 
+    /** Checks that shutdown releases a suspended producer normally and accounts for both unsent events. */
     @Test
     fun shutdownReleasesBlockedProducerWithoutCancellingItsCaller() = runTest {
         val appender = LogstashAppender(
@@ -476,6 +497,7 @@ class LogstashAppenderTest {
         assertEquals(2, appender.droppedEventCount)
     }
 
+    /** Verifies that an unstarted appender drops input and can stop without opening a connection. */
     @Test
     fun manualStartAndStopWithoutStartingAreSafe() = runTest {
         var connections = 0

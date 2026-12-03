@@ -32,6 +32,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+/** Checks JSON event metadata, UTF-8 escaping, severity numbers, and configurable field/framing behavior. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashEncoderTest {
     private val event = LogstashEvent(
@@ -43,6 +44,7 @@ class LogstashEncoderTest {
         "security"
     )
 
+    /** Verifies one-line framing preserves escaped message content and the standard metadata fields. */
     @Test
     fun jsonLinesPreserveMessageAndMetadata() {
         val encoded = LogstashJsonEncoder().encode(event).decodeToString()
@@ -58,6 +60,7 @@ class LogstashEncoderTest {
         assertEquals("security", json.getValue("tags").jsonArray.single().jsonPrimitive.content)
     }
 
+    /** Checks the numeric level mapping for every Skroll severity, including fatal. */
     @Test
     fun allLevelsHaveLogbackCompatibleNumbers() {
         listOf(5000, 10000, 20000, 30000, 40000, 50000).forEachIndexed { index, number ->
@@ -69,6 +72,7 @@ class LogstashEncoderTest {
         }
     }
 
+    /** Checks constant/provider fields, renamed and suppressed fields, absent optional metadata, and CRLF framing. */
     @Test
     fun customFieldsProvidersRenamingAndSuppressionAreSupported() {
         val encoder = LogstashJsonEncoder(

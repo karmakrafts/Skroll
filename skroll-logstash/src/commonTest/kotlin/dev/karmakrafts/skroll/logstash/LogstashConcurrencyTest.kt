@@ -31,8 +31,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
+/** Exercises shared queue admission from blocking and suspending producers on multiple threads. */
 @OptIn(ExperimentalLoggingApi::class)
 class LogstashConcurrencyTest {
+    /** Verifies all 800 events arrive exactly once and remain ordered within each of eight producers. */
     @Test
     fun concurrentProducersPreserveEachProducersOrderWithoutLosingEvents() = runBlocking {
         val socket = RecordingSocket()

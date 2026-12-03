@@ -43,9 +43,11 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** Exercises JVM/Android TLS delivery, mutual authentication, certificate trust, and hostname checks. */
 class LogstashTlsTest {
     private val password = "test-password"
 
+    /** Verifies a trusted TLS server receives Unicode text and authenticates the configured client certificate. */
     @Test
     fun tlsDeliversToServerWithExplicitTrustAndClientCertificate() = runBlocking {
         val keyStore = keyStore()
@@ -77,6 +79,7 @@ class LogstashTlsTest {
         }
     }
 
+    /** Checks that default client trust rejects the test server's self-signed certificate. */
     @Test
     fun defaultTrustRejectsSelfSignedCertificate() = runBlocking {
         val server = server(keyStore())
@@ -108,6 +111,7 @@ class LogstashTlsTest {
         }
     }
 
+    /** Checks that explicitly trusting a certificate does not bypass verification of the destination hostname. */
     @Test
     fun trustedCertificateWithWrongHostnameIsRejected() = runBlocking {
         val keyStore = keyStore("wrong.example")

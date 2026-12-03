@@ -29,7 +29,16 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
-/** Event data is captured on the producer, before asynchronous encoding. */
+/**
+ * Producer-side snapshot of a message awaiting asynchronous encoding.
+ *
+ * @property timestamp Wall-clock instant when the appender captured the message.
+ * @property logger Originating logger reference, not a copy of its mutable state.
+ * @property loggerName Logger context name captured at append time, or null when absent.
+ * @property level Message severity.
+ * @property message Already formatted message passed to the appender.
+ * @property markerName Marker name captured at append time, or null for an unmarked message.
+ */
 @ExperimentalLoggingApi
 data class LogstashEvent(
     val timestamp: Instant,
@@ -40,15 +49,29 @@ data class LogstashEvent(
     val markerName: String?
 )
 
-/** Encoders own framing, charset, and optional per-connection headers and footers. */
+/** Defines event bytes and connection framing, called by the appender's writer coroutine. */
 @ExperimentalLoggingApi
 fun interface LogstashEncoder {
+    /** Encodes [event], including any separators needed to distinguish it from subsequent events. */
     fun encode(event: LogstashEvent): ByteArray
+    /** Bytes written after each connection opens and before events; empty by default. */
     fun header(): ByteArray = byteArrayOf()
+    /** Bytes written before graceful connection shutdown; empty by default and not sent on failed connections. */
     fun footer(): ByteArray = byteArrayOf()
 }
 
-/** UTF-8 JSON Lines, with configurable fields and additional per-event JSON providers. */
+/**
+ * Encodes UTF-8 JSON objects containing timestamp, version, message, severity, optional logger name, and marker tags.
+ *
+ * Trace has numeric level 5000; other levels use their ordinal multiplied by 10000. Custom fields replace
+ * standard fields, then additional fields replace either. Renaming and omission happen after those merges.
+ *
+ * @param customFields Constant JSON fields copied at construction.
+ * @param fieldNames Copied mapping from original field names to output names; `[ignore]` omits a field.
+ * If multiple fields map to one name, the last mapped value wins.
+ * @param lineSeparator Text appended to each JSON object, normally a newline.
+ * @param additionalFields Provider evaluated for each event on the writer coroutine.
+ */
 @ExperimentalLoggingApi
 class LogstashJsonEncoder(
     customFields: Map<String, JsonElement> = emptyMap(),
