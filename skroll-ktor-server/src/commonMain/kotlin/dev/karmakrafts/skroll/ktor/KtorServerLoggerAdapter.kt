@@ -36,10 +36,11 @@ internal expect class KtorServerLoggerAdapter(delegate: Logger) : KtorLogger {
 }
 
 /**
- * Returns a Ktor [io.ktor.util.logging.Logger] that delegates to this Lognity [Logger].
+ * Creates a Ktor server logger backed by this Skroll logger.
  *
- * This is a lightweight adapter so you can plug Lognity into Ktor APIs expecting a Ktor logger.
- * The returned logger will forward log messages to the underlying Lognity logger implementation.
+ * Native, JavaScript, and Wasm adapters forward each severity and throwable to Skroll.
+ * The JVM/Android adapter implements Ktor's SLF4J-shaped API: throwable overloads keep only
+ * formatted message text, and its single-string warn and error calls currently use info severity.
  */
 @Suppress("NOTHING_TO_INLINE")
 inline fun Logger.asKtorServerLogger(): KtorLogger = KtorServerLoggerAdapter(this)

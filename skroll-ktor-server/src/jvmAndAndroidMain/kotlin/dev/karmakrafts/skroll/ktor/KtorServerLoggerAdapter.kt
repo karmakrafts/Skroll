@@ -26,10 +26,6 @@ import org.slf4j.Marker
 import org.slf4j.helpers.MessageFormatter
 import io.ktor.util.logging.Logger as KtorLogger
 
-/**
- * We cannot use the SLF4j implementation directly as a type alias here,
- * because Ktor bodges the nullability and names of the original SLF4j API.
- */
 @PublishedApi
 internal actual class KtorServerLoggerAdapter actual constructor(
     private val delegate: Logger

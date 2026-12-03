@@ -22,14 +22,9 @@ import dev.karmakrafts.skroll.api.logger.Level
 import io.ktor.util.logging.LogLevel
 
 /**
- * Convert a Lognity [Level] to a Ktor [LogLevel].
+ * Maps Skroll severity to Ktor's Wasm/JavaScript logging level.
  *
- * Mapping:
- * - TRACE -> TRACE
- * - DEBUG -> DEBUG
- * - INFO -> INFO
- * - WARN -> WARN
- * - ERROR and FATAL -> ERROR (Ktor has no distinct FATAL level)
+ * Trace, debug, info, and warn retain their severity; error and fatal both become [LogLevel.ERROR].
  */
 fun Level.asKtorLevel(): LogLevel = when (this) {
     Level.TRACE -> LogLevel.TRACE
