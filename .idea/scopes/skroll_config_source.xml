@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="skroll-config-source" pattern="file[skroll.skroll-config*]:*//*" />
+</component>
