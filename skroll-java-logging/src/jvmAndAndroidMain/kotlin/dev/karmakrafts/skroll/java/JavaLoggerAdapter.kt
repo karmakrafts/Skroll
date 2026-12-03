@@ -39,14 +39,10 @@ private class JavaLoggerAdapter(
 }
 
 /**
- * Expose this Lognity [Logger] as a [java.util.logging.Logger] (JUL) instance.
+ * Creates a JUL logger that reads and updates this logger's level and forwards record messages.
  *
- * The returned JUL logger delegates to the underlying Lognity logger:
- * - Reading the level via [JavaLogger.getLevel] reflects the current Lognity level.
- * - Setting the level via [JavaLogger.setLevel] updates the Lognity level using the mapping in [asSkrollLevel].
- * - Logging a [LogRecord] forwards the call to Lognity with the mapped level via [asSkrollLevel].
- *
- * This is useful when you need to pass a JUL logger to libraries expecting `java.util.logging.Logger`,
- * while still routing logs through Lognity.
+ * Levels are converted with [asJavaLevel] and [asSkrollLevel]; setting a null JUL level is ignored.
+ * Only a [LogRecord]'s level and raw message are forwarded, not its parameters or throwable.
+ * The JUL name is captured from the logger context, falling back to this logger's string representation.
  */
 fun Logger.asJavaLogger(): JavaLogger = JavaLoggerAdapter(this)

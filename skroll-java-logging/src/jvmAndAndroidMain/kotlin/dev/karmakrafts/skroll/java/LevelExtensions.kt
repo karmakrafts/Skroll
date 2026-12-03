@@ -21,6 +21,10 @@ package dev.karmakrafts.skroll.java
 import dev.karmakrafts.skroll.api.logger.Level
 import java.util.logging.Level as JavaLevel
 
+/**
+ * Maps Skroll severity to JUL: trace to `FINEST`, debug to `FINE`, info to `INFO`,
+ * warn to `WARNING`, and both error and fatal to `SEVERE`.
+ */
 fun Level.asJavaLevel(): JavaLevel = when (this) {
     Level.TRACE -> JavaLevel.FINEST
     Level.DEBUG -> JavaLevel.FINE
@@ -29,6 +33,12 @@ fun Level.asJavaLevel(): JavaLevel = when (this) {
     Level.ERROR, Level.FATAL -> JavaLevel.SEVERE
 }
 
+/**
+ * Maps JUL severity to Skroll, using info for levels not explicitly recognized.
+ *
+ * `ALL`, `FINEST`, and `FINER` become trace; `FINE` becomes debug; `WARNING` becomes warn;
+ * `SEVERE` becomes error; and `OFF` becomes fatal rather than disabling the logger.
+ */
 fun JavaLevel.asSkrollLevel(): Level = when (this) {
     JavaLevel.ALL, JavaLevel.FINEST, JavaLevel.FINER -> Level.TRACE
     JavaLevel.FINE -> Level.DEBUG
