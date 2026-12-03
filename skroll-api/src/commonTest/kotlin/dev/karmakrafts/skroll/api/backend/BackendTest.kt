@@ -27,7 +27,7 @@ class BackendTest {
     /** Checks that resetting permits one initialization block and a second installation skips its block. */
     @Suppress("DEPRECATION")
     @Test
-    fun `setOnce returns after first call`() {
+    fun setOnceReturnsAfterFirstCall() {
         Backend.reset()
         var wasInvoked = false
         Backend.setOnce(NoopBackend) {

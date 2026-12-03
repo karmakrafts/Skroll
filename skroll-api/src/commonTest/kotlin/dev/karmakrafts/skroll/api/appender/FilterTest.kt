@@ -35,7 +35,7 @@ class FilterTest {
 
     /** Checks unconditional acceptance at every level with marked and unmarked inputs. */
     @Test
-    fun `always filter should always return true`() {
+    fun alwaysFilterReturnsTrue() {
         val filter = Filter.always
         assertTrue(filter(logger, Level.TRACE, message, marker))
         assertTrue(filter(logger, Level.DEBUG, message, null))
@@ -47,7 +47,7 @@ class FilterTest {
 
     /** Checks exact selection of INFO and ERROR rather than threshold matching. */
     @Test
-    fun `levels filter should only allow specified levels`() {
+    fun levelsFilterOnlyAllowsSpecifiedLevels() {
         val filter = Filter.levels(Level.INFO, Level.ERROR)
         assertFalse(filter(logger, Level.TRACE, message, null))
         assertFalse(filter(logger, Level.DEBUG, message, null))
@@ -59,7 +59,7 @@ class FilterTest {
 
     /** Checks rejection of DEBUG and WARN while all other severities pass. */
     @Test
-    fun `levelsExcept filter should allow all except specified levels`() {
+    fun levelsExceptFilterAllowsAllExceptSpecifiedLevels() {
         val filter = Filter.levelsExcept(Level.DEBUG, Level.WARN)
         assertTrue(filter(logger, Level.TRACE, message, null))
         assertFalse(filter(logger, Level.DEBUG, message, null))
@@ -71,7 +71,7 @@ class FilterTest {
 
     /** Checks selection of one marker and rejection of other, absent, and no-op markers. */
     @Test
-    fun `markers filter should only allow specified markers`() {
+    fun markersFilterOnlyAllowsSpecifiedMarkers() {
         val markerA = object : Marker {
             override val key = "A"
             override val name = "A"
@@ -92,7 +92,7 @@ class FilterTest {
 
     /** Checks substring acceptance and rejection when the substring is absent. */
     @Test
-    fun `containsString filter should only allow messages containing the string`() {
+    fun containsStringFilterOnlyAllowsMessagesContainingTheString() {
         val filter = Filter.containsString("needle")
         assertTrue(filter(logger, Level.INFO, "search for needle in haystack", null))
         assertFalse(filter(logger, Level.INFO, "just a haystack", null))
@@ -100,7 +100,7 @@ class FilterTest {
 
     /** Checks that both severity and substring predicates must accept a combined event. */
     @Test
-    fun `and filter should combine two filters with logical AND`() {
+    fun andFilterCombinesTwoFiltersWithLogicalAnd() {
         val filter1 = Filter.levels(Level.INFO)
         val filter2 = Filter.containsString("pass")
         val combined = filter1 and filter2
@@ -112,7 +112,7 @@ class FilterTest {
 
     /** Checks acceptance by either severity or substring and rejection when neither matches. */
     @Test
-    fun `or filter should combine two filters with logical OR`() {
+    fun orFilterCombinesTwoFiltersWithLogicalOr() {
         val filter1 = Filter.levels(Level.ERROR)
         val filter2 = Filter.containsString("important")
         val combined = filter1 or filter2
@@ -124,7 +124,7 @@ class FilterTest {
 
     /** Checks that negating an INFO-only predicate rejects INFO and accepts DEBUG. */
     @Test
-    fun `not filter should negate the filter result`() {
+    fun notFilterNegatesTheFilterResult() {
         val filter = Filter.levels(Level.INFO)
         val negated = filter.not()
 

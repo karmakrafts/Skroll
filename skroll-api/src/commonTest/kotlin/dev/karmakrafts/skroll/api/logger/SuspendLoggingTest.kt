@@ -66,7 +66,7 @@ class SuspendLoggingTest {
 
     /** Checks insertion of the active coroutine name into the derived logger's metadata. */
     @Test
-    fun `deriveSuspend propagates CoroutineName from coroutine context`() = runTest {
+    fun deriveSuspendPropagatesCoroutineNameFromCoroutineContext() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })
 
         // When we are inside a coroutine with a CoroutineName
@@ -84,7 +84,7 @@ class SuspendLoggingTest {
      * Checks that derived metadata matches the coroutine name actually supplied by the test runtime, including absence.
      */
     @Test
-    fun `deriveSuspend does not set CoroutineName if not present in context`() = runTest {
+    fun deriveSuspendMatchesCoroutineNameFromCurrentContext() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })
 
         // When we call deriveSuspend without a CoroutineName in the current coroutine context
@@ -97,7 +97,7 @@ class SuspendLoggingTest {
 
     /** Checks that derivation passes the source logger's name to the backend factory. */
     @Test
-    fun `deriveSuspend propagates logger name`() = runTest {
+    fun deriveSuspendPropagatesLoggerName() = runTest {
         val logger = TestLogger(Context { value(Name("my-logger")) })
 
         // When we derive a logger
@@ -109,7 +109,7 @@ class SuspendLoggingTest {
 
     /** Checks replacement of an old coroutine name while retaining the source logger name. */
     @Test
-    fun `deriveSuspend merges existing context`() = runTest {
+    fun deriveSuspendMergesExistingContext() = runTest {
         val logger = TestLogger(Context {
             value(Name("original"))
             value(Logger.CoroutineName("old-name"))
@@ -127,7 +127,7 @@ class SuspendLoggingTest {
 
     /** Checks that the final context specification can replace copied logger-name metadata. */
     @Test
-    fun `deriveSuspend applies contextSpec`() = runTest {
+    fun deriveSuspendAppliesContextSpec() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })
 
         // When we derive with an additional context specification

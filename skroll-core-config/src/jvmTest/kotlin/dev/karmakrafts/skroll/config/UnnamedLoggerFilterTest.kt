@@ -32,7 +32,7 @@ import kotlin.test.assertEquals
 class UnnamedLoggerFilterTest {
     /** Captures both console appenders to verify only named loggers with excluded prefixes are filtered. */
     @Test
-    fun `JSON name exclusions keep unnamed loggers and reject only matching prefixes`() {
+    fun jsonNameExclusionsKeepUnnamedLoggersAndRejectOnlyMatchingPrefixes() {
         val previousConfig = DefaultBackend.configSpec
         val previousOut = System.out
         val bytes = ByteArrayOutputStream()

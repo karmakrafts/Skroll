@@ -20,6 +20,7 @@ import dev.karmakrafts.skroll.api.appender.Appender
 import dev.karmakrafts.skroll.api.appender.FakeAppender
 import dev.karmakrafts.skroll.api.backend.Backend
 import dev.karmakrafts.skroll.api.config.Config
+import dev.karmakrafts.skroll.api.context.Context
 import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
@@ -43,7 +44,7 @@ class TestBackendTest {
     }
 
     @Test
-    fun `temporary configuration composes and restores after failure`() {
+    fun temporaryConfigurationComposesAndRestoresAfterFailure() {
         val original = TestBackend.configSpec
         assertFailsWith<IllegalStateException> {
             TestBackend.withTestConfig<Unit>({ level = Level.ERROR }) {
@@ -61,7 +62,7 @@ class TestBackendTest {
     }
 
     @Test
-    fun `test scope attaches metadata and restores configuration on failure`() = runTest {
+    fun testScopeAttachesMetadataAndRestoresConfigurationOnFailure() = runTest {
         val original = TestBackend.configSpec
         assertFailsWith<IllegalStateException> {
             TestBackend.withTestScope<Unit>({ level = Level.TRACE }) {
@@ -81,7 +82,7 @@ class TestBackendTest {
     }
 
     @Test
-    fun `test logger delegates levels markers and lazy filtering`() {
+    fun testLoggerDelegatesLevelsMarkersAndLazyFiltering() {
         val events = mutableListOf<Triple<Level, String, Marker?>>()
         val recorder = object : Appender by FakeAppender() {
             override fun append(logger: Logger, level: Level, message: String, marker: Marker?) {
@@ -105,5 +106,55 @@ class TestBackendTest {
             assertEquals(0, evaluated)
             assertEquals(6, events.size)
         }
+    }
+
+    @Test
+    fun temporaryConfigurationReturnsResultAndRestoresAfterSuccess() {
+        val original = TestBackend.configSpec
+        val result = TestBackend.withTestConfig({ level = Level.WARN }) {
+            assertEquals(Level.WARN, Logger().level)
+            "result"
+        }
+        assertEquals("result", result)
+        assertSame(original, TestBackend.configSpec)
+    }
+
+    @Test
+    fun testScopeReturnsResultAndRestoresAfterSuccess() = runTest {
+        val original = TestBackend.configSpec
+        val result = TestBackend.withTestScope({ isEnabled = false }) {
+            val logger = Logger()
+            assertEquals(false, logger.isEnabled)
+            assertSame(this, logger.context[TestScopeElement]?.scope)
+            "result"
+        }
+        assertEquals("result", result)
+        assertSame(original, TestBackend.configSpec)
+        assertNull(TestBackend.testScope)
+    }
+
+    @Test
+    fun loggerContextOverridesDefaultNameOutsideTestScope() {
+        assertEquals("CUT", Logger().context[Logger.Name]?.name)
+        assertEquals("context", Logger { value(Logger.Name("context")) }.context[Logger.Name]?.name)
+        assertEquals("explicit", Logger("explicit") { value(Logger.Name("context")) }.context[Logger.Name]?.name)
+        assertNull(Logger().context[TestScopeElement])
+    }
+
+    @Test
+    fun testContextUsesScopeElementKeyAndAllowsCallerOverrides() = runTest {
+        TestBackend.withTestScope {
+            val context = Context {
+                TestBackend.setupTestContext()
+                value(Logger.Name("context"))
+            }
+            val element = context[TestScopeElement]
+            assertEquals("context", context[Logger.Name]?.name)
+            assertSame(this, element?.scope)
+            assertSame(TestScopeElement, element?.key)
+        }
+        val context = Context { TestBackend.setupTestContext() }
+        assertEquals("CUT", context[Logger.Name]?.name)
+        assertNull(context[TestScopeElement])
     }
 }

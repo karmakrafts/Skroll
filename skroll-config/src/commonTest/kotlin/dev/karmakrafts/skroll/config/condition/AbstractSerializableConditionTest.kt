@@ -28,7 +28,7 @@ import kotlin.test.assertSame
 class AbstractSerializableConditionTest {
     /** Checks the failure reported when the backing configuration has never been assigned. */
     @Test
-    fun `Reading config before initialization fails`() {
+    fun readingConfigBeforeInitializationFails() {
         val condition = RecordingCondition(true)
 
         val exception = assertFails { condition.config }
@@ -37,7 +37,7 @@ class AbstractSerializableConditionTest {
 
     /** Checks that assignments preserve object identity and replace the previous owner. */
     @Test
-    fun `Config retains the assigned instance and can be replaced`() {
+    fun configRetainsTheAssignedInstanceAndCanBeReplaced() {
         val condition = RecordingCondition(true)
         val first = SerializableConfig()
         val second = SerializableConfig()

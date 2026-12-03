@@ -40,7 +40,7 @@ class AsyncSinkTest {
 
     /** Verifies persisted content after enqueueing a message, flushing the buffer, and closing. */
     @Test
-    fun `Write and flush`() {
+    fun writeAndFlushPersistsContentAfterClose() {
         val path = getTestPath("basic")
         val sink = AsyncSink(path)
         try {
@@ -59,7 +59,7 @@ class AsyncSinkTest {
 
     /** Verifies that delete-on-open removes old content before queued writes are persisted. */
     @Test
-    fun `Delete existing file`() {
+    fun deleteExistingFileReplacesOldContent() {
         val path = getTestPath("delete_existing")
         SystemFileSystem.sink(path).buffered().use { it.writeString("Existing Content") }
 
@@ -78,7 +78,7 @@ class AsyncSinkTest {
 
     /** Verifies that opening without deletion appends queued text to the existing file. */
     @Test
-    fun `Keep existing file`() {
+    fun keepExistingFileAppendsNewContent() {
         val path = getTestPath("keep_existing")
         SystemFileSystem.sink(path).buffered().use { it.writeString("Existing Content") }
 
@@ -97,7 +97,7 @@ class AsyncSinkTest {
 
     /** Verifies ordered persistence of 100 sequentially enqueued messages while a worker consumes them. */
     @Test
-    fun `Concurrent writes`() {
+    fun queuedWritesPersistInOrder() {
         val path = getTestPath("concurrent")
         val sink = AsyncSink(path)
         try {

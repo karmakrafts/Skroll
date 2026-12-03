@@ -40,7 +40,7 @@ class LoggerAdapterTest {
     fun cleanup() = Backend.reset()
 
     @Test
-    fun `plain messages retain every severity and logger name`() {
+    fun plainMessagesRetainEverySeverityAndLoggerName() {
         val logger = RecordingLogger()
         val adapter = logger.asSlf4jLogger()
         adapter.trace("trace")
@@ -55,7 +55,7 @@ class LoggerAdapterTest {
     }
 
     @Test
-    fun `formatting is deferred and marker identity is preserved`() {
+    fun formattingIsDeferredAndMarkerIdentityIsPreserved() {
         val logger = RecordingLogger()
         val adapter = logger.asSlf4jLogger()
         var evaluated = 0
@@ -77,7 +77,7 @@ class LoggerAdapterTest {
     }
 
     @Test
-    fun `enabled checks follow mutable threshold logger and marker state`() {
+    fun enabledChecksFollowMutableThresholdLoggerAndMarkerState() {
         val logger = RecordingLogger()
         val adapter = logger.asSlf4jLogger()
         val marker = TestMarker()
@@ -101,7 +101,7 @@ class LoggerAdapterTest {
     }
 
     @Test
-    fun `reverse adapter supports empty appender configuration and fatal mapping`() {
+    fun reverseAdapterSupportsEmptyAppenderConfigurationAndFatalMapping() {
         Backend.set(object : Backend by NoopBackend {
             override val defaultLevel = Level.TRACE
             override var configSpec: ConfigSpec = {}
@@ -134,7 +134,7 @@ class LoggerAdapterTest {
     }
 
     @Test
-    fun `reverse adapter does not evaluate messages when disabled`() {
+    fun reverseAdapterDoesNotEvaluateMessagesWhenDisabled() {
         Backend.set(object : Backend by NoopBackend {
             override var configSpec: ConfigSpec = { appender(FakeAppender()) }
         })
@@ -147,6 +147,30 @@ class LoggerAdapterTest {
         val adapter = delegate.asSkrollLogger()
         adapter.isEnabled = false
         adapter.error { error("Disabled message was evaluated") }
+    }
+
+    @Test
+    fun varargFormattingPreservesNullArgumentsAndIgnoresTrailingThrowable() {
+        val logger = RecordingLogger()
+        val adapter = logger.asSlf4jLogger()
+        val arguments = arrayOf(null, 42, "value", IllegalStateException("cause"))
+        adapter.info("{} {} {}", *arguments)
+        adapter.warn(TestMarker().asSlf4jMarker(), "{} {} {}", *arguments)
+        assertEquals(listOf(Level.INFO to "null 42 value", Level.WARN to "null 42 value"), logger.events)
+    }
+
+    @Test
+    fun throwableOverloadsRetainMessageAndSeverityWithoutAppendingCause() {
+        val logger = RecordingLogger()
+        val adapter = logger.asSlf4jLogger()
+        val cause = IllegalStateException("cause")
+        adapter.trace("trace", cause)
+        adapter.debug("debug", cause)
+        adapter.info("info", cause)
+        adapter.warn("warn", cause)
+        adapter.error("error", cause)
+        assertEquals(Level.entries.take(5), logger.events.map { it.first })
+        assertEquals(listOf("trace", "debug", "info", "warn", "error"), logger.events.map { it.second })
     }
 
     private class TestMarker : Marker {

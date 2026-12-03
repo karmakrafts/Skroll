@@ -31,7 +31,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class DefaultLoggerTest {
     private class RecordingAppender : Appender {
@@ -68,7 +70,7 @@ class DefaultLoggerTest {
     }
 
     @Test
-    fun `rejected events do not evaluate message providers`() {
+    fun rejectedEventsDoNotEvaluateMessageProviders() {
         val appender = RecordingAppender()
         val logger = DefaultLogger(Config {
             level = Level.WARN
@@ -85,7 +87,7 @@ class DefaultLoggerTest {
     }
 
     @Test
-    fun `accepted event is evaluated once and dispatched to every appender`() {
+    fun acceptedEventIsEvaluatedOnceAndDispatchedToEveryAppender() {
         val first = RecordingAppender()
         val second = RecordingAppender()
         val marker = DefaultMarker("request", "Request", true)
@@ -107,7 +109,7 @@ class DefaultLoggerTest {
     }
 
     @Test
-    fun `first matching override controls threshold and enabled state`() {
+    fun firstMatchingOverrideControlsThresholdAndEnabledState() {
         val appender = RecordingAppender()
         val logger = DefaultLogger(Config {
             level = Level.FATAL
@@ -134,7 +136,7 @@ class DefaultLoggerTest {
     }
 
     @Test
-    fun `disabled default marker suppresses both logging overloads`() {
+    fun disabledDefaultMarkerSuppressesBothLoggingOverloads() {
         val marker = DefaultMarker("disabled", "Disabled", false)
         val logger = DefaultLogger(Config { level = Level.TRACE }, Context {
             value(Logger.DefaultMarker(marker))
@@ -144,7 +146,7 @@ class DefaultLoggerTest {
     }
 
     @Test
-    fun `flush reaches appenders even while logger is disabled`() {
+    fun flushReachesAppendersEvenWhileLoggerIsDisabled() {
         val appender = RecordingAppender()
         val logger = DefaultLogger(Config {
             isEnabled = false
@@ -152,5 +154,55 @@ class DefaultLoggerTest {
         }, Context {})
         logger.flush()
         assertEquals(1, appender.flushes)
+    }
+
+    @Test
+    fun mutableStateControlsSubsequentEventsAtTheExactThreshold() {
+        val appender = RecordingAppender()
+        val config = Config {
+            level = Level.ERROR
+            isEnabled = false
+            appender(appender)
+        }
+        val context = Context {}
+        val logger = DefaultLogger(config, context)
+        assertSame(config, logger.config)
+        assertSame(context, logger.context)
+        assertEquals(Level.ERROR, logger.level)
+        assertFalse(logger.isEnabled)
+
+        logger.isEnabled = true
+        logger.error { "at threshold" }
+        logger.warn { error("Below threshold") }
+        logger.level = Level.DEBUG
+        logger.debug { "new threshold" }
+        logger.trace { error("Below new threshold") }
+        assertTrue(logger.isEnabled)
+        assertEquals(Level.DEBUG, logger.level)
+        assertEquals(listOf("at threshold", "new threshold"), appender.messages)
+    }
+
+    @Test
+    fun backendOverrideAppliesBeforeConfigurationOverride() {
+        Backend.set(object : Backend by NoopBackend {
+            override val overrideLevel: Level = Level.ERROR
+        })
+        val appender = RecordingAppender()
+        val logger = DefaultLogger(Config {
+            level = Level.TRACE
+            appender(appender)
+        }, Context {})
+        logger.warn { error("Below backend threshold") }
+        logger.error { "backend threshold" }
+
+        val overridden = DefaultLogger(Config {
+            appender(appender)
+            override {
+                applyWhen { _, _, _ -> true }
+                level = Level.DEBUG
+            }
+        }, Context {})
+        overridden.debug { "configuration threshold" }
+        assertEquals(listOf("backend threshold", "configuration threshold"), appender.messages)
     }
 }

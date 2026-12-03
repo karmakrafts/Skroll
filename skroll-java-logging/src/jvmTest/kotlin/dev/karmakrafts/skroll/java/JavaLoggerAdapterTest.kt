@@ -32,7 +32,7 @@ import java.util.logging.Level as JavaLevel
 
 class JavaLoggerAdapterTest {
     @Test
-    fun `all severity conversions preserve documented mappings`() {
+    fun allSeverityConversionsPreserveDocumentedMappings() {
         assertEquals(listOf(JavaLevel.FINEST, JavaLevel.FINE, JavaLevel.INFO, JavaLevel.WARNING,
             JavaLevel.SEVERE, JavaLevel.SEVERE), Level.entries.map { it.asJavaLevel() })
         val levels = listOf(JavaLevel.ALL, JavaLevel.FINEST, JavaLevel.FINER, JavaLevel.FINE,
@@ -42,7 +42,7 @@ class JavaLoggerAdapterTest {
     }
 
     @Test
-    fun `name level updates and raw record messages delegate`() {
+    fun nameLevelUpdatesAndRawRecordMessagesDelegate() {
         val logger = RecordingLogger()
         val adapter = logger.asJavaLogger()
         assertEquals("java-adapter", adapter.name)
@@ -58,7 +58,7 @@ class JavaLoggerAdapterTest {
     }
 
     @Test
-    fun `supplier logging follows current delegate threshold lazily`() {
+    fun supplierLoggingFollowsCurrentDelegateThresholdLazily() {
         val logger = RecordingLogger()
         val adapter = logger.asJavaLogger()
         logger.level = Level.ERROR
@@ -78,7 +78,7 @@ class JavaLoggerAdapterTest {
     }
 
     @Test
-    fun `OFF records are never logged or evaluated`() {
+    fun offRecordsAreNeverLoggedOrEvaluated() {
         val logger = RecordingLogger()
         val adapter = logger.asJavaLogger()
         assertFalse(adapter.isLoggable(JavaLevel.OFF))
@@ -88,7 +88,7 @@ class JavaLoggerAdapterTest {
     }
 
     @Test
-    fun `OFF threshold suppresses all logging until a level is set`() {
+    fun offThresholdSuppressesAllLoggingUntilALevelIsSet() {
         val logger = RecordingLogger()
         val adapter = logger.asJavaLogger()
         adapter.level = JavaLevel.OFF
@@ -105,6 +105,35 @@ class JavaLoggerAdapterTest {
         adapter.info { "enabled again" }
         assertEquals(listOf(Level.INFO to "enabled again"), logger.events)
         assertTrue(logger.isEnabled)
+    }
+
+    @Test
+    fun customJavaLevelsMapToInfoRegardlessOfNumericSeverity() {
+        val levels = listOf(
+            object : JavaLevel("CUSTOM_LOW", JavaLevel.FINEST.intValue() - 1) {},
+            object : JavaLevel("CUSTOM_HIGH", JavaLevel.SEVERE.intValue() + 1) {}
+        )
+        val logger = RecordingLogger()
+        val adapter = logger.asJavaLogger()
+        for (level in levels) {
+            assertEquals(Level.INFO, level.asSkrollLevel())
+            adapter.log(LogRecord(level, level.name))
+        }
+        assertEquals(levels.map { Level.INFO to it.name }, logger.events)
+        logger.level = Level.WARN
+        for (level in levels) assertFalse(adapter.isLoggable(level))
+    }
+
+    @Test
+    fun unnamedLoggerUsesStringRepresentationCapturedAtCreation() {
+        val logger = object : Logger by RecordingLogger() {
+            override val context = Context {}
+            var displayName = "initial"
+            override fun toString(): String = displayName
+        }
+        val adapter = logger.asJavaLogger()
+        logger.displayName = "updated"
+        assertEquals("initial", adapter.name)
     }
 
     private class RecordingLogger : Logger {

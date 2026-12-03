@@ -26,7 +26,7 @@ import kotlin.test.assertNull
 class DFATest {
     /** Verifies that a candidate prefix produces no match before its final character. */
     @Test
-    fun `Incomplete input doesnt match`() {
+    fun incompleteInputDoesNotMatch() {
         val dfa = DFA()
         dfa += "match"
         dfa += "make"
@@ -39,7 +39,7 @@ class DFATest {
 
     /** Verifies that a dead-end character discards partial progress rather than completing it later. */
     @Test
-    fun `Partial match resets state`() {
+    fun partialMatchResetsState() {
         val dfa = DFA()
         dfa += "match"
         dfa += "make"
@@ -54,7 +54,7 @@ class DFATest {
 
     /** Verifies that the final character returns the full registered candidate. */
     @Test
-    fun `Complete input matches once`() {
+    fun completeInputMatchesOnce() {
         val dfa = DFA()
         dfa += "match"
         dfa += "make"
@@ -68,7 +68,7 @@ class DFATest {
 
     /** Verifies that completing one candidate resets the matcher for a different candidate. */
     @Test
-    fun `Complete input matches more than once`() {
+    fun completeInputMatchesMoreThanOnce() {
         val dfa = DFA()
         dfa += "match"
         dfa += "make"
@@ -87,7 +87,7 @@ class DFATest {
 
     /** Verifies that a fresh complete candidate can match after a failed partial candidate. */
     @Test
-    fun `Complete input matches after reset`() {
+    fun completeInputMatchesAfterReset() {
         val dfa = DFA()
         dfa += "match"
         dfa += "make"

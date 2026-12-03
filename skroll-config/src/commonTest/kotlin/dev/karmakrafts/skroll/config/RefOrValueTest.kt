@@ -19,6 +19,7 @@
 package dev.karmakrafts.skroll.config
 
 import dev.karmakrafts.skroll.api.logger.Level
+import dev.karmakrafts.skroll.config.extension.ConfigExtension
 import dev.karmakrafts.skroll.config.serialization.RefOrValue
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.LerpedString
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Ref
@@ -29,12 +30,64 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** Regression coverage for reference classification, interpolation, and quoted template arguments. */
 class RefOrValueTest {
+    /** Literal resolution preserves identity and nullable values without needing a provider. */
+    @Test
+    fun literalResolutionPreservesIdentityAndNull() {
+        val literal = mutableListOf("value")
+        val config = SerializableConfig()
+        assertSame(literal, Value(literal).resolve())
+        assertSame(literal, Value(literal).resolveTemplate(config))
+        assertNull(Value<String?>(null).resolve())
+        assertNull(Value<String?>(null).resolveTemplate(config))
+    }
+
+    /** Plain providers are invoked on each resolution, including within interpolated strings. */
+    @Test
+    fun referencesResolveCurrentProviderValuesWithoutCaching() {
+        var calls = 0
+        SerializableConfig uses ConfigExtension {
+            registerProvider("ref-test.counter") { ++calls }
+        }
+        val reference = Ref<Int>("ref-test.counter")
+        assertEquals(1, reference.resolve())
+        assertEquals(2, reference.resolveTemplate(SerializableConfig()))
+        assertEquals("value=3/null", LerpedString(listOf(Value("value="), reference, Value("/"), Value(null))).resolve())
+        assertEquals(3, calls)
+    }
+
+    /** Templates receive their owner and name, and reject direct or interpolated resolution. */
+    @Test
+    fun templatesResolveOnlyWithTheSuppliedConfiguration() {
+        val owner = SerializableConfig()
+        SerializableConfig uses ConfigExtension {
+            registerTemplateProvider("ref-test.template") { name ->
+                assertSame(owner, this)
+                name
+            }
+        }
+        val template = TemplateRef<String>("ref-test.template", "selected")
+        assertEquals("selected", template.resolveTemplate(owner))
+        assertFailsWith<IllegalStateException> { template.resolve() }
+        assertFailsWith<IllegalStateException> { LerpedString(listOf(Value("prefix"), template)).resolve() }
+    }
+
+    /** Missing plain and template providers fail explicitly rather than producing literal values. */
+    @Test
+    fun unresolvedReferencesAndTemplatesFail() {
+        assertFailsWith<IllegalStateException> { Ref<String>("ref-test.missing").resolve() }
+        assertFailsWith<IllegalStateException> {
+            TemplateRef<String>("ref-test.missing", "value").resolveTemplate(SerializableConfig())
+        }
+    }
+
     /** Checks that boundary references and their separating literal become distinct string segments. */
     @Test
-    fun `Multiple references at string boundaries are interpolated`() {
+    fun multipleReferencesAtStringBoundariesAreInterpolated() {
         val value = Json.decodeFromString<RefOrValue<String>>(""""{host}:{port}"""")
         assertEquals(
             listOf(Ref("host"), Value(":"), Ref("port")),
@@ -44,7 +97,7 @@ class RefOrValueTest {
 
     /** Distinguishes plain references, template references, and doubled-brace literal patterns. */
     @Test
-    fun `Bare references templates and escaped patterns retain their meaning`() {
+    fun bareReferencesTemplatesAndEscapedPatternsRetainTheirMeaning() {
         assertEquals(Ref("host"), Json.decodeFromString<RefOrValue<String>>(""""{host}""""))
         assertEquals(
             TemplateRef("conditions", "accepted"),
@@ -58,7 +111,7 @@ class RefOrValueTest {
 
     /** Ensures a closing brace within a quoted argument does not terminate the enclosing template. */
     @Test
-    fun `Quoted closing braces inside template arguments do not end the reference`() {
+    fun quotedClosingBracesInsideTemplateArgumentsDoNotEndTheReference() {
         val value = Json.decodeFromString<RefOrValue<String>>(""""{templates:example('a}b')}"""")
         val template = assertIs<TemplateRef<String>>(value)
         assertEquals("templates", template.prefix)
@@ -68,7 +121,7 @@ class RefOrValueTest {
 
     /** Resolves angle-bracket builtins rather than requiring parentheses inside each argument. */
     @Test
-    fun `Builtin enum template arguments resolve while decoding`() {
+    fun builtinEnumTemplateArgumentsResolveWhileDecoding() {
         val value = Json.decodeFromString<RefOrValue<String>>(""""{templates:example(<Level.INFO>, <Level.ERROR>)}"""")
         val template = assertIs<TemplateRef<String>>(value)
         assertEquals("templates", template.prefix)
@@ -78,7 +131,7 @@ class RefOrValueTest {
 
     /** Rejects angle-bracket tokens with the closing delimiter before the opening delimiter. */
     @Test
-    fun `Reversed builtin delimiters are rejected`() {
+    fun reversedBuiltinDelimitersAreRejected() {
         assertFailsWith<IllegalStateException> {
             Json.decodeFromString<RefOrValue<String>>(""""{templates:example(>Level.INFO<)}"""")
         }

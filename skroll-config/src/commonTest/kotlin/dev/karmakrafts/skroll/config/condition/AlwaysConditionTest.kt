@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 class AlwaysConditionTest {
     /** Exercises all levels, empty text, and absent or disabled markers without changing acceptance. */
     @Test
-    fun `Always matches regardless of log arguments`() {
+    fun alwaysMatchesRegardlessOfLogArguments() {
         val logger = ConditionTestLogger()
         val marker = object : Marker {
             override val key: String = "test-key"
@@ -49,7 +49,7 @@ class AlwaysConditionTest {
 
     /** Checks that JSON contains no state and decoding returns the original singleton. */
     @Test
-    fun `Serialization preserves singleton and omits transient state`() {
+    fun serializationPreservesSingletonAndOmitsTransientState() {
         val encoded = Json.encodeToString(AlwaysCondition.serializer(), AlwaysCondition)
 
         assertEquals("{}", encoded)

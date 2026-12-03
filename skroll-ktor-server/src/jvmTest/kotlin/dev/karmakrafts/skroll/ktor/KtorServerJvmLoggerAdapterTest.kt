@@ -31,7 +31,7 @@ import kotlin.test.assertSame
 
 class KtorServerJvmLoggerAdapterTest {
     @Test
-    fun `SLF4J overloads preserve markers formatting and laziness`() {
+    fun slf4jOverloadsPreserveMarkersFormattingAndLaziness() {
         val logger = RecordingLogger()
         val adapter = logger.asKtorServerLogger()
         val marker = object : Marker {
@@ -52,6 +52,42 @@ class KtorServerJvmLoggerAdapterTest {
         assertFalse(adapter.isErrorEnabled(marker.asSlf4jMarker()))
         logger.isEnabled = false
         assertFalse(adapter.isErrorEnabled)
+    }
+
+    @Test
+    fun throwableOverloadsRetainMessageAndSeverityWithoutAppendingCause() {
+        val logger = RecordingLogger()
+        val adapter = logger.asKtorServerLogger()
+        val cause = IllegalStateException("cause")
+        adapter.trace("trace", cause)
+        assertEquals(Level.TRACE to "trace", logger.event)
+        adapter.debug("debug", cause)
+        assertEquals(Level.DEBUG to "debug", logger.event)
+        adapter.info("info", cause)
+        assertEquals(Level.INFO to "info", logger.event)
+        adapter.warn("warn", cause)
+        assertEquals(Level.WARN to "warn", logger.event)
+        adapter.error("error", cause)
+        assertEquals(Level.ERROR to "error", logger.event)
+    }
+
+    @Test
+    fun enabledChecksFollowEveryThresholdAndAcceptNullMarkers() {
+        val logger = RecordingLogger()
+        val adapter = logger.asKtorServerLogger()
+        for (threshold in Level.entries) {
+            logger.level = threshold
+            assertEquals(threshold <= Level.TRACE, adapter.isTraceEnabled)
+            assertEquals(threshold <= Level.DEBUG, adapter.isDebugEnabled)
+            assertEquals(threshold <= Level.INFO, adapter.isInfoEnabled)
+            assertEquals(threshold <= Level.WARN, adapter.isWarnEnabled)
+            assertEquals(threshold <= Level.ERROR, adapter.isErrorEnabled)
+            assertEquals(adapter.isTraceEnabled, adapter.isTraceEnabled(null))
+            assertEquals(adapter.isDebugEnabled, adapter.isDebugEnabled(null))
+            assertEquals(adapter.isInfoEnabled, adapter.isInfoEnabled(null))
+            assertEquals(adapter.isWarnEnabled, adapter.isWarnEnabled(null))
+            assertEquals(adapter.isErrorEnabled, adapter.isErrorEnabled(null))
+        }
     }
 
     private class RecordingLogger : Logger {

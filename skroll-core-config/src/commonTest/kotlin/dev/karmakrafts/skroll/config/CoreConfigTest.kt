@@ -22,7 +22,12 @@ import dev.karmakrafts.skroll.api.backend.Backend
 import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.backend.DefaultBackend
+import dev.karmakrafts.skroll.config.appender.ConsoleAppender
+import dev.karmakrafts.skroll.config.condition.StringConditionType
 import dev.karmakrafts.skroll.config.extension.ConfigExtension
+import dev.karmakrafts.skroll.config.override.LoggerNameOverrideCondition
+import dev.karmakrafts.skroll.config.override.SerializableOverride
+import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import kotlinx.io.Buffer
 import kotlinx.io.writeString
 import kotlin.test.BeforeTest
@@ -44,7 +49,7 @@ class CoreConfigTest {
 
     /** Checks that an empty JSON object produces the default level, enabled logging, and no appenders. */
     @Test
-    fun `Empty file creates default config`() {
+    fun emptyFileCreatesDefaultConfig() {
         val emptySource = Buffer()
         emptySource.writeString("{}")
         (val initialLevel, val initialEnableState, val appenders) = SerializableConfig.load(emptySource).asConfig()
@@ -55,7 +60,7 @@ class CoreConfigTest {
 
     /** Checks that a JSON TRACE setting becomes the runtime initial level. */
     @Test
-    fun `Initial level is set correctly`() {
+    fun initialLevelIsSetCorrectly() {
         val source = Buffer()
         source.writeString(
             """
@@ -70,7 +75,7 @@ class CoreConfigTest {
 
     /** Checks that explicit JSON enablement reaches the runtime configuration. */
     @Test
-    fun `Initial enable state is set correctly`() {
+    fun initialEnableStateIsSetCorrectly() {
         val source = Buffer()
         source.writeString(
             """
@@ -83,9 +88,37 @@ class CoreConfigTest {
         assertTrue(config.initialEnableState)
     }
 
+    /** Merging keeps appender and override order and transfers shared descriptions to the merged owner. */
+    @Test
+    fun mergingConfigsConcatenatesAppendersAndOverridesAndReassignsOwnership() {
+        val firstAppender = ConsoleAppender(Value("first"), Value("default"))
+        val secondAppender = ConsoleAppender(Value("second"), Value("default"))
+        val firstOverride = SerializableOverride(
+            LoggerNameOverrideCondition(Value(StringConditionType.EQUALS), Value("first")), level = Value(Level.TRACE)
+        )
+        val secondOverride = SerializableOverride(
+            LoggerNameOverrideCondition(Value(StringConditionType.EQUALS), Value("second")), enableState = Value(false)
+        )
+        val first = SerializableConfig(appenders = listOf(firstAppender), overrides = listOf(firstOverride))
+        val second = SerializableConfig(appenders = listOf(secondAppender), overrides = listOf(secondOverride))
+        val merged = first + second
+
+        assertEquals(listOf(firstAppender, secondAppender), merged.appenders)
+        assertEquals(listOf(firstOverride, secondOverride), merged.overrides)
+        assertSame(firstAppender, merged.appenders[0])
+        assertSame(secondAppender, merged.appenders[1])
+        for (appender in merged.appenders) assertSame(merged, appender.config)
+        for (override in merged.overrides) {
+            assertSame(merged, override.config)
+            assertSame(merged, override.condition.config)
+        }
+        assertEquals(listOf(firstAppender), first.appenders)
+        assertEquals(listOf(secondAppender), second.appenders)
+    }
+
     /** Verifies console-description conversion preserves the pattern and selects the default formatter. */
     @Test
-    fun `Console appender is parsed correctly`() {
+    fun consoleAppenderIsParsedCorrectly() {
         val source = Buffer()
         source.writeString(
             """
@@ -117,7 +150,7 @@ class CoreConfigTest {
 
     /** Exercises polymorphic override loading, ownership, nullable settings, and runtime predicates. */
     @Test
-    fun `Json overrides preserve nullable settings and match logger context`() {
+    fun jsonOverridesPreserveNullableSettingsAndMatchLoggerContext() {
         val source = Buffer()
         source.writeString(
             """
@@ -155,7 +188,7 @@ class CoreConfigTest {
 
     /** Unknown formatter names skip only their own appender, while registered references resolve normally. */
     @Test
-    fun `Appender conversion skips unknown formatters without dropping valid appenders`() {
+    fun appenderConversionSkipsUnknownFormattersWithoutDroppingValidAppenders() {
         SerializableConfig uses ConfigExtension {
             registerProvider("core-config-test.pattern") { "{{level}} {{message}}" }
             registerProvider("core-config-test.name") { "resolved-console" }

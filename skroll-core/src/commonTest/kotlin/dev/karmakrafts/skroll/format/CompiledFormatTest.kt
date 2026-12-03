@@ -34,28 +34,28 @@ class CompiledFormatTest {
 
     /** Verifies that an empty pattern renders no text even when variables are registered. */
     @Test
-    fun `Empty input should result in empty output`() {
+    fun emptyInputResultsInEmptyOutput() {
         val format = CompiledFormat.compile(variables, "")
         assertEquals("", format(""))
     }
 
     /** Verifies concatenation of literal pattern text with a static replacement segment. */
     @Test
-    fun `Single text variable gets interpolated correctly`() {
+    fun singleTextVariableGetsInterpolatedCorrectly() {
         val format = CompiledFormat.compile(variables, "Hello{{foo}}")
         assertEquals("Hello, World!", format(""))
     }
 
     /** Verifies that a dynamic segment receives the rendering context and preserves Unicode. */
     @Test
-    fun `Single dynamic variable gets interpolated correctly`() {
+    fun singleDynamicVariableGetsInterpolatedCorrectly() {
         val format = CompiledFormat.compile(variables, "The {{bar}}")
         assertEquals("""The 🦊 goes YIP!""", format("YIP"))
     }
 
     /** Verifies ordered substitution of adjacent date/time variables and literal separators. */
     @Test
-    fun `Complex format gets interpolated correctly`() {
+    fun complexFormatGetsInterpolatedCorrectly() {
         val format = CompiledFormat.compile<Unit>(mapOf( // @formatter:off
             "yyyy" to Variable { "2000" },
             "MM" to Variable { "12" },

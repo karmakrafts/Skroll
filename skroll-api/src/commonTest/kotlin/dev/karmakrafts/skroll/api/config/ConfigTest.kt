@@ -26,7 +26,7 @@ import kotlin.test.assertFalse
 
 class ConfigTest {
     @Test
-    fun `same appender is deduplicated but duplicate names are rejected`() {
+    fun sameAppenderIsDeduplicatedButDuplicateNamesAreRejected() {
         val appender = FakeAppender(name = "console")
         val config = Config {
             appender(appender)
@@ -42,7 +42,7 @@ class ConfigTest {
     }
 
     @Test
-    fun `unnamed appenders retain insertion order`() {
+    fun unnamedAppendersRetainInsertionOrder() {
         val first = FakeAppender()
         val second = FakeAppender()
         val config = Config {
@@ -53,7 +53,7 @@ class ConfigTest {
     }
 
     @Test
-    fun `setFrom preserves configuration state and appends destinations`() {
+    fun setFromPreservesConfigurationStateAndAppendsDestinations() {
         val first = FakeAppender(name = "first")
         val second = FakeAppender(name = "second")
         val original = Config {

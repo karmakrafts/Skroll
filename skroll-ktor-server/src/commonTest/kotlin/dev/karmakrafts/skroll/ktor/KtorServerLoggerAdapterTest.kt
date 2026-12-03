@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 
 class KtorServerLoggerAdapterTest {
     @Test
-    fun `plain server messages retain severity and text`() {
+    fun plainServerMessagesRetainSeverityAndText() {
         val logger = RecordingLogger()
         val adapter = logger.asKtorServerLogger()
         adapter.trace("trace")
@@ -41,13 +41,28 @@ class KtorServerLoggerAdapterTest {
     }
 
     @Test
-    fun `message providers remain deferred to the delegate`() {
+    fun messageProvidersRemainDeferredToTheDelegate() {
         val logger = RecordingLogger()
         logger.evaluate = false
         logger.asKtorServerLogger().warn("deferred")
         assertEquals(0, logger.events.size)
         assertEquals(Level.WARN, logger.pendingLevel)
         assertEquals("deferred", logger.pending!!(logger))
+    }
+
+    @Test
+    fun existingAdapterFollowsMutableDelegateFiltering() {
+        val logger = RecordingLogger()
+        val adapter = logger.asKtorServerLogger()
+        logger.level = Level.ERROR
+        adapter.warn("filtered")
+        adapter.error("accepted")
+        logger.isEnabled = false
+        adapter.error("disabled")
+        logger.isEnabled = true
+        logger.level = Level.TRACE
+        adapter.trace("")
+        assertEquals(listOf(Level.ERROR to "accepted", Level.TRACE to ""), logger.events)
     }
 
     private class RecordingLogger : Logger {
@@ -61,6 +76,7 @@ class KtorServerLoggerAdapterTest {
         var pendingLevel: Level? = null
         override fun log(level: Level, message: MessageProvider) = log(null, level, message)
         override fun log(marker: Marker?, level: Level, message: MessageProvider) {
+            if (!isEnabled || level < this.level || marker?.isEnabled == false) return
             pending = message
             pendingLevel = level
             if (evaluate) events += level to message(this).toString()

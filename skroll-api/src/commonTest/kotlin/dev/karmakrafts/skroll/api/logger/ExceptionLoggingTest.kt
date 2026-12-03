@@ -65,7 +65,7 @@ class ExceptionLoggingTest {
 
     /** Checks TRACE severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `trace with throwable and marker`() {
+    fun traceWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.trace(exception, TestMarker) { "Trace message" }
 
@@ -73,7 +73,6 @@ class ExceptionLoggingTest {
         val log = logger.logs[0]
         assertEquals(Level.TRACE, log.level)
         assertEquals(TestMarker, log.marker)
-        println(log.message)
         assertTrue(log.message.startsWith("Trace message: "))
         assertTrue(log.message.contains("RuntimeException"))
         assertTrue(log.message.contains("Test exception"))
@@ -81,7 +80,7 @@ class ExceptionLoggingTest {
 
     /** Checks TRACE severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `trace with null throwable`() {
+    fun traceWithNullThrowable() {
         logger.trace(throwable = null) { "Trace message" }
 
         assertEquals(1, logger.logs.size)
@@ -92,7 +91,7 @@ class ExceptionLoggingTest {
 
     /** Checks DEBUG severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `debug with throwable and marker`() {
+    fun debugWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.debug(exception, TestMarker) { "Debug message" }
 
@@ -107,7 +106,7 @@ class ExceptionLoggingTest {
 
     /** Checks DEBUG severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `debug with null throwable`() {
+    fun debugWithNullThrowable() {
         logger.debug(throwable = null) { "Debug message" }
 
         assertEquals(1, logger.logs.size)
@@ -118,7 +117,7 @@ class ExceptionLoggingTest {
 
     /** Checks INFO severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `info with throwable and marker`() {
+    fun infoWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.info(exception, TestMarker) { "Info message" }
 
@@ -133,7 +132,7 @@ class ExceptionLoggingTest {
 
     /** Checks INFO severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `info with null throwable`() {
+    fun infoWithNullThrowable() {
         logger.info(throwable = null) { "Info message" }
 
         assertEquals(1, logger.logs.size)
@@ -144,7 +143,7 @@ class ExceptionLoggingTest {
 
     /** Checks WARN severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `warn with throwable and marker`() {
+    fun warnWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.warn(exception, TestMarker) { "Warn message" }
 
@@ -159,7 +158,7 @@ class ExceptionLoggingTest {
 
     /** Checks WARN severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `warn with null throwable`() {
+    fun warnWithNullThrowable() {
         logger.warn(throwable = null) { "Warn message" }
 
         assertEquals(1, logger.logs.size)
@@ -170,7 +169,7 @@ class ExceptionLoggingTest {
 
     /** Checks ERROR severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `error with throwable and marker`() {
+    fun errorWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.error(exception, TestMarker) { "Error message" }
 
@@ -185,7 +184,7 @@ class ExceptionLoggingTest {
 
     /** Checks ERROR severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `error with null throwable`() {
+    fun errorWithNullThrowable() {
         logger.error(throwable = null) { "Error message" }
 
         assertEquals(1, logger.logs.size)
@@ -196,7 +195,7 @@ class ExceptionLoggingTest {
 
     /** Checks FATAL severity, marker forwarding, and exception details appended after the message prefix. */
     @Test
-    fun `fatal with throwable and marker`() {
+    fun fatalWithThrowableAndMarker() {
         val exception = RuntimeException("Test exception")
         logger.fatal(exception, TestMarker) { "Fatal message" }
 
@@ -211,7 +210,7 @@ class ExceptionLoggingTest {
 
     /** Checks FATAL severity and the exact fallback text when no throwable is supplied. */
     @Test
-    fun `fatal with null throwable`() {
+    fun fatalWithNullThrowable() {
         logger.fatal(throwable = null) { "Fatal message" }
 
         assertEquals(1, logger.logs.size)

@@ -18,19 +18,33 @@
 
 package dev.karmakrafts.skroll.test
 
+import dev.karmakrafts.skroll.api.appender.Appender
+import dev.karmakrafts.skroll.api.appender.FakeAppender
 import dev.karmakrafts.skroll.api.backend.Backend
+import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.logger.deriveSuspend
+import dev.karmakrafts.skroll.api.marker.Marker
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 /**
  * Exercises synchronous and coroutine-based logging through [TestBackend].
  */
 class TestLoggingTest {
+    private val events = mutableListOf<Pair<Logger, Level>>()
+    private val recorder = object : Appender by FakeAppender() {
+        override fun append(logger: Logger, level: Level, message: String, marker: Marker?) {
+            events += logger to level
+        }
+    }
+
     private fun Logger.printTestMessages() {
         trace { "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam" }
         debug { "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam" }
@@ -46,24 +60,39 @@ class TestLoggingTest {
         Backend.set(TestBackend)
     }
 
-    /** Emits messages at every severity through a synchronously created logger. */
+    @AfterTest
+    fun cleanup() {
+        TestBackend.testScope = null
+        Backend.reset()
+    }
+
+    /** Checks delivery at every severity through a synchronously created logger. */
     @Test
-    fun `Blocking test`() {
-        val logger = Logger()
-        for (i in 0..<10) {
-            logger.printTestMessages()
+    fun blockingLoggerDeliversMessagesAtEveryLevel() {
+        TestBackend.withTestConfig({ level = Level.TRACE; appender(recorder) }) {
+            val logger = Logger()
+            for (i in 0..<10) {
+                logger.printTestMessages()
+            }
+            assertEquals(List(10) { Level.entries.toList() }.flatten(), events.map { it.second })
+            events.forEach { assertSame(logger, it.first) }
         }
     }
 
-    /** Emits messages from a child coroutine with its name captured in the logger context. */
+    /** Checks delivery from a child coroutine with its name and test scope captured in the logger context. */
     @Test
-    fun `Suspending test`() = runTest {
-        TestBackend.withTestScope {
+    fun scopedLoggerDeliversMessagesWithCoroutineMetadata() = runTest {
+        TestBackend.withTestScope({ level = Level.TRACE; appender(recorder) }) {
+            val scope = this
             launch(testScheduler + CoroutineName("Test Coroutine")) {
                 val logger = Logger().deriveSuspend() // Capture name from current coroutine
+                assertEquals("Test Coroutine", logger.context[Logger.CoroutineName]?.name)
+                assertSame(scope, logger.context[TestScopeElement]?.scope)
                 for (i in 0..<10) {
                     logger.printTestMessages()
                 }
+                assertEquals(List(10) { Level.entries.toList() }.flatten(), events.map { it.second })
+                events.forEach { assertSame(logger, it.first) }
             }.join()
         }
     }

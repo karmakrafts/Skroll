@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 class AnsiFgTest {
     /** Checks decimal strings for every predefined foreground color. */
     @Test
-    fun `toString returns numeric value as string`() {
+    fun toStringReturnsNumericValueAsString() {
         assertEquals("39", AnsiFg.default.toString())
         assertEquals("30", AnsiFg.black.toString())
         assertEquals("31", AnsiFg.red.toString())
@@ -48,7 +48,7 @@ class AnsiFgTest {
 
     /** Checks that normal red on black emits the background sequence before the reset-style foreground sequence. */
     @Test
-    fun `on returns correct AnsiSequence`() {
+    fun onReturnsCorrectAnsiSequence() {
         val fg = AnsiFg.red
         val bg = AnsiBg.black
         val result = fg on bg
@@ -60,7 +60,7 @@ class AnsiFgTest {
 
     /** Checks that bold red on black emits the background sequence before the bold foreground sequence. */
     @Test
-    fun `boldOn returns correct AnsiSequence`() {
+    fun boldOnReturnsCorrectAnsiSequence() {
         val fg = AnsiFg.red
         val bg = AnsiBg.black
         val result = fg boldOn bg

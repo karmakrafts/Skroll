@@ -28,14 +28,14 @@ import kotlin.test.assertEquals
 
 class KtorClientLoggerAdapterTest {
     @Test
-    fun `default target is info and preserves multiline message`() {
+    fun defaultTargetIsInfoAndPreservesMultilineMessage() {
         val logger = RecordingLogger()
         logger.asKtorClientLogger().log("GET /path\nbody {}")
         assertEquals(listOf(Level.INFO to "GET /path\nbody {}"), logger.events)
     }
 
     @Test
-    fun `every configured target delegates without evaluating message eagerly`() {
+    fun everyConfiguredTargetDelegatesWithoutEvaluatingMessageEagerly() {
         val logger = RecordingLogger()
         for (level in Level.entries) logger.asKtorClientLogger(level).log(level.name)
         assertEquals(Level.entries.map { it to it.name }, logger.events)
@@ -45,6 +45,22 @@ class KtorClientLoggerAdapterTest {
         assertEquals(0, logger.events.size)
         assertEquals("deferred", logger.pending!!(logger))
         assertEquals(Level.ERROR, logger.pendingLevel)
+    }
+
+    @Test
+    fun existingAdapterFollowsMutableDelegateFiltering() {
+        val logger = RecordingLogger()
+        val adapter = logger.asKtorClientLogger(Level.WARN)
+        logger.level = Level.ERROR
+        adapter.log("filtered")
+        logger.level = Level.INFO
+        adapter.log("accepted")
+        logger.isEnabled = false
+        adapter.log("disabled")
+        logger.isEnabled = true
+        adapter.log("")
+        assertEquals(listOf(Level.WARN to "accepted", Level.WARN to ""), logger.events)
+        assertEquals(Level.INFO, logger.level)
     }
 
     private class RecordingLogger : Logger {
@@ -58,6 +74,7 @@ class KtorClientLoggerAdapterTest {
         var pendingLevel: Level? = null
         override fun log(level: Level, message: MessageProvider) = log(null, level, message)
         override fun log(marker: Marker?, level: Level, message: MessageProvider) {
+            if (!isEnabled || level < this.level || marker?.isEnabled == false) return
             pending = message
             pendingLevel = level
             if (evaluate) events += level to message(this).toString()

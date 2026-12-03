@@ -75,7 +75,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies persisted content in the active file after writing, flushing, and closing. */
     @Test
-    fun `Basic write and flush`() {
+    fun basicWriteAndFlushPersistsContentAfterClose() {
         val basePath = getTestBasePath("basic")
         val sink = RollingAsyncSink(
             basePath,
@@ -104,7 +104,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that each threshold-sized write rolls immediately, leaving an empty active segment. */
     @Test
-    fun `Rolling on maxFileSize`() {
+    fun rollingOnMaxFileSizeLeavesEmptyActiveSegment() {
         val basePath = getTestBasePath("roll")
         val sink = RollingAsyncSink(
             basePath,
@@ -146,7 +146,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that multiple writes below the cumulative byte threshold stay in the active file. */
     @Test
-    fun `No rolling below maxFileSize`() {
+    fun noRollingBelowMaxFileSize() {
         assertRollingContents(
             name = "below_limit",
             messages = listOf("0123", "45678"),
@@ -156,7 +156,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies rotation when several writes sum exactly to the byte threshold. */
     @Test
-    fun `Rolling on cumulative maxFileSize`() {
+    fun rollingOnCumulativeMaxFileSize() {
         assertRollingContents(
             name = "cumulative_exact",
             messages = listOf("0123", "456789"),
@@ -169,7 +169,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that an oversized message is kept whole and its excess does not carry into the next slot. */
     @Test
-    fun `Oversized write rolls once and resets byte count`() {
+    fun oversizedWriteRollsOnceAndResetsByteCount() {
         assertRollingContents(
             name = "oversized",
             messages = listOf("012345678901234567890", "123456789"),
@@ -182,7 +182,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that threshold-crossing messages remain intact and later writes use the next slot. */
     @Test
-    fun `Rolling when cumulative writes exceed maxFileSize`() {
+    fun rollingWhenCumulativeWritesExceedMaxFileSize() {
         assertRollingContents(
             name = "cumulative_overshoot",
             messages = listOf("012345", "6789a", "abcdef", "ghijk", "tail"),
@@ -196,7 +196,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that multibyte text triggers rotation by encoded size, not Kotlin string length. */
     @Test
-    fun `Rolling uses UTF-8 byte count rather than character count`() {
+    fun rollingUsesUtf8ByteCountRatherThanCharacterCount() {
         assertRollingContents(
             name = "utf8_overshoot",
             messages = listOf("ééé", "ééé"),
@@ -209,7 +209,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies that wrapping the ring deletes old slot contents and preserves the configured capacity. */
     @Test
-    fun `File count limit and overwriting`() {
+    fun fileCountLimitOverwritesOldSlotContents() {
         assertRollingContents(
             name = "limit",
             messages = listOf("first______", "second______", "third________", "fourth________"),
@@ -224,7 +224,7 @@ class RollingAsyncSinkTest {
 
     /** Verifies indexed filenames and slot reuse when the active-file suffix is disabled. */
     @Test
-    fun `No latest suffix`() {
+    fun noLatestSuffixPreservesIndexedFilenamesAndSlotReuse() {
         assertRollingContents(
             name = "no_suffix",
             messages = listOf("0123456789a", "abcdefghijk"),
@@ -239,7 +239,7 @@ class RollingAsyncSinkTest {
 
     /** Checks that timestamp-enabled output has an active suffix and a year-like filename component. */
     @Test
-    fun `Use timestamps`() {
+    fun useTimestampsAddsYearComponentToFilename() {
         val basePath = getTestBasePath("timestamps")
         val sink = RollingAsyncSink(
             basePath,

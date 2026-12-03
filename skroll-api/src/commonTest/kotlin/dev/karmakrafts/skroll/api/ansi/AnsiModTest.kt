@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 class AnsiModTest {
     /** Checks the decimal representation of all predefined text-attribute codes. */
     @Test
-    fun `toString returns numeric value as string`() {
+    fun toStringReturnsNumericValueAsString() {
         assertEquals("0", AnsiMod.default.toString())
         assertEquals("1", AnsiMod.bold.toString())
         assertEquals("2", AnsiMod.faint.toString())
@@ -38,7 +38,7 @@ class AnsiModTest {
 
     /** Checks the combined SGR encoding of bold and a red foreground. */
     @Test
-    fun `invoke with AnsiFg returns correct AnsiSequence`() {
+    fun invokeWithAnsiFgReturnsCorrectAnsiSequence() {
         val mod = AnsiMod.bold
         val fg = AnsiFg.red
         val sequence = mod(fg)
@@ -50,7 +50,7 @@ class AnsiModTest {
 
     /** Checks the combined SGR encoding of italic and a blue background. */
     @Test
-    fun `invoke with AnsiBg returns correct AnsiSequence`() {
+    fun invokeWithAnsiBgReturnsCorrectAnsiSequence() {
         val mod = AnsiMod.italic
         val bg = AnsiBg.blue
         val sequence = mod(bg)
@@ -62,7 +62,7 @@ class AnsiModTest {
 
     /** Checks the expected numeric codes for reset, intensity, italic, underline, blink, and inversion constants. */
     @Test
-    fun `predefined constants have expected values`() {
+    fun predefinedConstantsHaveExpectedValues() {
         assertEquals("0", AnsiMod.default.toString())
         assertEquals("1", AnsiMod.bold.toString())
         assertEquals("2", AnsiMod.faint.toString())

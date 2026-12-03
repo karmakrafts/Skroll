@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 class BenchmarkTest {
     @Test
-    fun `logger benchmark submits one info event through current API`() {
+    fun loggerBenchmarkSubmitsOneInfoEventThroughCurrentApi() {
         var calls = 0
         val recordingLogger = object : Logger {
             override val config = NoopLogger.config
@@ -58,7 +58,7 @@ class BenchmarkTest {
     }
 
     @Test
-    fun `appender benchmark supplies enabled trace logger and unmarked info event`() {
+    fun appenderBenchmarkSuppliesEnabledTraceLoggerAndUnmarkedInfoEvent() {
         var calls = 0
         val destination = object : Appender {
             override val name: String? = null

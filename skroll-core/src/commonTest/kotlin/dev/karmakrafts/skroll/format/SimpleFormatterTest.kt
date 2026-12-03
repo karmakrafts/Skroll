@@ -63,7 +63,7 @@ class SimpleFormatterTest {
 
     /** Checks event fields, missing-name placeholders, level padding, and supplied timestamp components. */
     @Test
-    fun `Default variables`() {
+    fun defaultVariablesRenderEventFieldsAndTimestampComponents() {
         val formatter = SimpleFormatter.default
         val logger = createTestLogger(name = "my-logger", coroutineName = "my-coroutine")
 
@@ -139,7 +139,7 @@ class SimpleFormatterTest {
 
     /** Verifies that custom dynamic and literal segments can be combined in one pattern. */
     @Test
-    fun `Custom variables`() {
+    fun customVariablesCombineDynamicAndLiteralSegments() {
         val variables = mapOf(
             "custom" to Variable<FormatterContext> { ctx -> "custom-${ctx.content}" },
             "static" to Text("static-val"),
@@ -156,7 +156,7 @@ class SimpleFormatterTest {
 
     /** Verifies that reusing a compiled pattern still reads the current event payload. */
     @Test
-    fun `Compilation and caching`() {
+    fun cachedCompiledPatternReadsCurrentEventPayload() {
         val formatter = SimpleFormatter(
             mapOf("v" to Variable { ctx -> ctx.content.toString() }),
         )
@@ -178,7 +178,7 @@ class SimpleFormatterTest {
 
     /** Verifies that a pattern without placeholders is returned unchanged. */
     @Test
-    fun `Text only format`() {
+    fun textOnlyFormatIsReturnedUnchanged() {
         val formatter = SimpleFormatter(emptyMap())
         assertEquals(
             "pure text", formatter(NoopLogger, FakeAppender(pattern = "pure text"), Level.INFO, "msg", null, timestamp)
@@ -187,7 +187,7 @@ class SimpleFormatterTest {
 
     /** Verifies that unregistered double-brace tokens remain literal rather than causing an error. */
     @Test
-    fun `Missing variable does not throw and renders as literal text`() {
+    fun missingVariableDoesNotThrowAndRendersAsLiteralText() {
         val formatter = SimpleFormatter(emptyMap())
         // Unknown variables are currently not recognized by the DFA if not in 'variables' map,
         // so they are treated as plain text.

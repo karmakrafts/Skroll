@@ -25,6 +25,7 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.backend.DefaultBackend
 import dev.karmakrafts.skroll.config.appender.LogstashAppender
 import dev.karmakrafts.skroll.config.extension.ConfigExtension
+import dev.karmakrafts.skroll.config.logstash.LogstashConnectionStrategy
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.TemplateRef
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import dev.karmakrafts.skroll.logstash.LogstashConfig
@@ -74,7 +75,7 @@ class LogstashConfigTest {
 
     /** Compares resolved transport, strategy, formatting, naming, and filter defaults with runtime defaults. */
     @Test
-    fun `Defaults match the runtime configuration`() {
+    fun defaultsMatchTheRuntimeConfiguration() {
         val appender = load(""""destinations": ["localhost"]""")
         val actual = appender.asLogstashConfig()
         val expected = LogstashConfig(listOf(LogstashDestination("localhost")))
@@ -102,7 +103,7 @@ class LogstashConfigTest {
 
     /** Verifies endpoint parsing and preservation of zero/negative durations, raw heartbeat bytes, and nulls. */
     @Test
-    fun `Transport options are resolved without losing zero negative or nullable values`() {
+    fun transportOptionsAreResolvedWithoutLosingZeroNegativeOrNullableValues() {
         val config = load(
             """
             "destinations": ["primary:5000", " [::1]:5001 "],
@@ -140,7 +141,7 @@ class LogstashConfigTest {
 
     /** Checks that each serialized strategy creates the matching runtime policy with its configured lifetimes. */
     @Test
-    fun `All built in strategies retain their options`() {
+    fun allBuiltInStrategiesRetainTheirOptions() {
         fun strategy(value: String) =
             load(""""destinations": ["host"], "connection_strategy": $value""").asLogstashConfig().connectionStrategy
 
@@ -162,7 +163,7 @@ class LogstashConfigTest {
 
     /** Verifies providers and contextual templates resolve inside endpoints, transport limits, strategies, and JSON. */
     @Test
-    fun `Providers and contextual templates resolve in nested options`() {
+    fun providersAndContextualTemplatesResolveInNestedOptions() {
         SerializableConfig uses ConfigExtension {
             registerProvider("stash.host") { "localhost" }
             registerProvider("stash.port") { 6000 }
@@ -205,6 +206,63 @@ class LogstashConfigTest {
         )
     }
 
+    /** Whole transport containers and nested strategy durations use the appender's owning configuration. */
+    @Test
+    fun transportTemplatesResolveContainersAndEveryStrategyWithTheSameOwner() {
+        val resolved = mutableListOf<String>()
+        SerializableConfig uses ConfigExtension {
+            registerTemplateProvider("stash-transport-test") { name ->
+                assertEquals(Level.DEBUG, level.resolve())
+                resolved += name
+                when (name) {
+                    "destinations" -> listOf(TemplateRef<String>("stash-transport-test", "endpoint"))
+                    "endpoint" -> "localhost:6002"
+                    "ttl" -> 4.seconds
+                    "prefer_primary" -> LogstashConnectionStrategy.PreferPrimary(
+                        minConnectionTimeBeforePrimary = TemplateRef("stash-transport-test", "ttl"),
+                        secondaryConnectionTTL = TemplateRef("stash-transport-test", "ttl")
+                    )
+                    "round_robin" -> LogstashConnectionStrategy.RoundRobin(
+                        TemplateRef("stash-transport-test", "ttl")
+                    )
+                    "random" -> LogstashConnectionStrategy.Random(TemplateRef("stash-transport-test", "ttl"))
+                    else -> error("Unexpected template $name")
+                }
+            }
+        }
+        for (strategyName in listOf("prefer_primary", "round_robin", "random")) {
+            resolved.clear()
+            val source = Buffer().apply {
+                writeString(
+                    """
+                    {
+                      "level": "DEBUG",
+                      "appenders": [{
+                        "type": "logstash",
+                        "destinations": "{stash-transport-test:destinations}",
+                        "connection_strategy": "{stash-transport-test:$strategyName}"
+                      }]
+                    }
+                    """.trimIndent()
+                )
+            }
+            val appender = assertIs<LogstashAppender>(SerializableConfig.load(source).appenders.single())
+            val config = appender.asLogstashConfig()
+            assertEquals(listOf(LogstashDestination("localhost", 6002)), config.destinations)
+            when (strategyName) {
+                "prefer_primary" -> {
+                    val strategy = assertIs<PreferPrimaryStrategy>(config.connectionStrategy)
+                    assertEquals(4.seconds, strategy.minConnectionTimeBeforePrimary)
+                    assertNull(strategy.connectionTTL(0))
+                }
+                "round_robin" -> assertIs<RoundRobinStrategy>(config.connectionStrategy)
+                "random" -> assertIs<RandomDestinationStrategy>(config.connectionStrategy)
+            }
+            assertEquals(4.seconds, config.connectionStrategy.connectionTTL(1))
+            assertEquals(setOf("destinations", "endpoint", strategyName, "ttl"), resolved.toSet())
+        }
+    }
+
     private fun encoded(appender: LogstashAppender) = Json.parseToJsonElement(
         appender.encoder.resolveTemplate(appender.config).asEncoder(appender.config).encode(
             LogstashEvent(Instant.fromEpochMilliseconds(0), Logger("test"), "test", Level.INFO, "ä 🌍", "tag")
@@ -213,7 +271,7 @@ class LogstashConfigTest {
 
     /** Resolves template-backed map containers and their nested values against the same owning configuration. */
     @Test
-    fun `Encoder templates resolve nested maps values and framing with configuration context`() {
+    fun encoderTemplatesResolveNestedMapsValuesAndFramingWithConfigurationContext() {
         val resolved = mutableSetOf<String>()
         SerializableConfig uses ConfigExtension {
             registerTemplateProvider("stash-nested-test") { name ->
@@ -269,7 +327,7 @@ class LogstashConfigTest {
 
     /** Missing references in nested custom fields must fail instead of silently becoming literal JSON. */
     @Test
-    fun `Unknown encoder field templates fail during encoder conversion`() {
+    fun unknownEncoderFieldTemplatesFailDuringEncoderConversion() {
         val appender = load(
             """"destinations": ["localhost"],
                 "encoder": {"custom_fields": {"service": "{stash-encoder-missing:service}"}}"""
@@ -280,7 +338,7 @@ class LogstashConfigTest {
 
     /** Checks structured custom values, field renaming and omission, Unicode text, and CRLF output framing. */
     @Test
-    fun `Json encoder preserves structured fields renaming omission and framing`() {
+    fun jsonEncoderPreservesStructuredFieldsRenamingOmissionAndFraming() {
         val appender = load(
             """
             "destinations": ["host"],
@@ -307,7 +365,7 @@ class LogstashConfigTest {
     /** Verifies serialization round trips preserve appender equality and nested runtime timing options. */
     @OptIn(InternalConfigApi::class)
     @Test
-    fun `Serializable appender round trips including nested strategies`() {
+    fun serializableAppenderRoundTripsIncludingNestedStrategies() {
         val original = load(
             """"destinations": ["host:5000"], "append_timeout": "PT0.25S",
                 "connection_strategy": {"type": "round_robin", "connection_ttl": "PT10S"},
@@ -326,7 +384,7 @@ class LogstashConfigTest {
 
     /** Checks malformed endpoints and invalid transport or strategy limits fail during runtime conversion. */
     @Test
-    fun `Invalid destinations and transport settings fail before starting an appender`() {
+    fun invalidDestinationsAndTransportSettingsFailBeforeStartingAnAppender() {
         val options = listOf(
             "\"destinations\": []",
             "\"destinations\": [\"\"]",
@@ -355,7 +413,7 @@ class LogstashConfigTest {
 
     /** Checks missing destinations, unknown strategy types, invalid durations, and unresolved provider references. */
     @Test
-    fun `Missing destinations unknown strategies and malformed durations are rejected`() {
+    fun missingDestinationsUnknownStrategiesAndMalformedDurationsAreRejected() {
         assertFailsWith<SerializationException> { load(""""name": "missing"""") }
         assertFailsWith<SerializationException> {
             load(""""destinations": ["host"], "connection_strategy": {"type": "unknown"}""")
@@ -370,7 +428,7 @@ class LogstashConfigTest {
 
     /** Checks that serialized TLS enablement preserves the runtime platform's support or rejection behavior. */
     @Test
-    fun `Tls preserves runtime platform validation`() {
+    fun tlsPreservesRuntimePlatformValidation() {
         val supported = try {
             LogstashConfig(listOf(LogstashDestination("host")), tls = {})
             true

@@ -34,7 +34,8 @@ import io.ktor.utils.io.readLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.Buffer
 import kotlinx.io.writeString
@@ -64,7 +65,11 @@ class LogstashConfigTcpTest {
 
     /** Checks runtime caching, resolved options, filtering, JSON field customization, startup, and shutdown EOF. */
     @Test
-    fun `Registered factory delivers filtered JSON lines and closes the connection`() = runBlocking {
+    fun registeredFactoryDeliversFilteredJsonLinesAndClosesTheConnection() = runTest {
+        assertFactoryDelivery()
+    }
+
+    private suspend fun assertFactoryDelivery() = withContext(Dispatchers.IO) {
         val selector = SelectorManager(Dispatchers.IO)
         val server = aSocket(selector).tcp().bind("127.0.0.1", 0)
         var appender: LogstashAppender? = null

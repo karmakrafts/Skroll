@@ -19,8 +19,11 @@ package dev.karmakrafts.skroll.config
 import dev.karmakrafts.skroll.api.config.Config
 import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.sanitization.SanitizationMode
+import dev.karmakrafts.skroll.config.condition.AlwaysCondition
+import dev.karmakrafts.skroll.config.condition.AndCondition
 import dev.karmakrafts.skroll.config.extension.ConfigExtension
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Ref
+import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import kotlinx.io.Buffer
 import kotlinx.io.writeString
 import kotlin.test.Test
@@ -34,9 +37,61 @@ import kotlin.test.assertTrue
 class SerializableConfigTest {
     private fun load(json: String): SerializableConfig = SerializableConfig.load(Buffer().apply { writeString(json) })
 
+    /** Merging resolves flags and levels while retaining left-hand condition and presentation settings. */
+    @Test
+    fun mergingConfigsCombinesLevelsAndEnablementAndRetainsLeftSettings() {
+        val conditions = listOf(AndCondition(emptyList(), Value("left")))
+        val colors = mapOf(Level.INFO to Value("\u001B[32m"))
+        for (leftLevel in listOf(Level.TRACE, Level.ERROR)) {
+            for (rightLevel in listOf(Level.DEBUG, Level.FATAL)) {
+                for (leftEnabled in listOf(false, true)) {
+                    for (rightEnabled in listOf(false, true)) {
+                        val left = SerializableConfig(
+                            version = 2,
+                            level = Value(leftLevel),
+                            enabled = Value(leftEnabled),
+                            conditions = conditions,
+                            sanitizationMode = Value(SanitizationMode.HIDE),
+                            levelColors = colors
+                        )
+                        val right = SerializableConfig(
+                            version = 3,
+                            level = Value(rightLevel),
+                            enabled = Value(rightEnabled),
+                            conditions = listOf(AlwaysCondition)
+                        )
+                        val merged = left + right
+                        assertEquals(3, merged.version)
+                        assertEquals(Value(maxOf(leftLevel, rightLevel)), merged.level)
+                        assertEquals(Value(leftEnabled && rightEnabled), merged.enabled)
+                        assertEquals(conditions, merged.conditions)
+                        assertEquals(Value(SanitizationMode.HIDE), merged.sanitizationMode)
+                        assertEquals(colors, merged.levelColors)
+                        assertEquals(Value(leftEnabled), left.enabled)
+                        assertEquals(Value(rightEnabled), right.enabled)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Level combination uses the current provider value independently of runtime conversion caching. */
+    @Test
+    fun combinedLevelResolvesProvidersOnEachCallAndRespectsDefaultLevel() {
+        var level = Level.TRACE
+        SerializableConfig uses ConfigExtension {
+            registerProvider("config-test.combined-level") { level }
+        }
+        val config = SerializableConfig(level = Ref("config-test.combined-level"))
+        for (candidate in Level.entries) {
+            level = candidate
+            assertEquals(minOf(candidate, Level.default), config.getCombinedLevel())
+        }
+    }
+
     /** Keeps comments, trailing commas, and unknown keys compatible with the supported format. */
     @Test
-    fun `Loader accepts relaxed JSON and preserves explicit disabled state`() {
+    fun loaderAcceptsRelaxedJsonAndPreservesExplicitDisabledState() {
         val config = load(
             """
             {
@@ -55,7 +110,7 @@ class SerializableConfigTest {
 
     /** Refuses both older and newer explicitly requested configuration formats. */
     @Test
-    fun `Loader rejects unsupported versions`() {
+    fun loaderRejectsUnsupportedVersions() {
         for (version in listOf(SerializableConfig.VERSION - 1, SerializableConfig.VERSION + 1)) {
             val failure = assertFailsWith<IllegalStateException> { load("""{"version": $version}""") }
             assertEquals(
@@ -67,7 +122,7 @@ class SerializableConfigTest {
 
     /** Distinguishes live reference resolution from the runtime snapshot shared with the builder DSL. */
     @Test
-    fun `Runtime conversion caches providers and applyConfig reuses the snapshot`() {
+    fun runtimeConversionCachesProvidersAndApplyConfigReusesTheSnapshot() {
         var enabled = false
         var calls = 0
         SerializableConfig uses ConfigExtension {

@@ -31,6 +31,7 @@ import dev.karmakrafts.skroll.config.SerializableConfig
 import dev.karmakrafts.skroll.config.condition.LevelCondition.Type
 import dev.karmakrafts.skroll.config.override.CoroutineNameOverrideCondition
 import dev.karmakrafts.skroll.config.override.LoggerNameOverrideCondition
+import dev.karmakrafts.skroll.config.override.MarkerOverrideCondition
 import dev.karmakrafts.skroll.config.serialization.RefOrValue
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Ref
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
@@ -96,7 +97,7 @@ class CoreConditionTest {
 
     /** Checks equality and strict ordering against entry severity independently of the logger threshold. */
     @Test
-    fun `Level conditions compare event level rather than logger threshold`() {
+    fun levelConditionsCompareEventLevelRatherThanLoggerThreshold() {
         val logger = TestLogger()
         val expected = mapOf(
             Type.EQUALS to setOf(Level.INFO),
@@ -121,13 +122,13 @@ class CoreConditionTest {
 
     /** Exercises each string operation against the supplied log message. */
     @Test
-    fun `Message conditions apply every string comparison to the message`() {
+    fun messageConditionsApplyEveryStringComparisonToTheMessage() {
         assertStringComparisons(TestLogger(), "prefix-middle-suffix") { type, value -> MessageCondition(type, value) }
     }
 
     /** Distinguishes the logger-name context field from coroutine context and message text. */
     @Test
-    fun `Logger name conditions use the logger name rather than coroutine name or message`() {
+    fun loggerNameConditionsUseTheLoggerNameRatherThanCoroutineNameOrMessage() {
         val logger = TestLogger(Context {
             value(Name("prefix-middle-suffix"))
             value(CoroutineName("unrelated"))
@@ -138,7 +139,7 @@ class CoreConditionTest {
 
     /** Distinguishes the coroutine-name context field from logger context and message text. */
     @Test
-    fun `Coroutine name conditions use the coroutine name rather than logger name or message`() {
+    fun coroutineNameConditionsUseTheCoroutineNameRatherThanLoggerNameOrMessage() {
         val logger = TestLogger(Context {
             value(Name("unrelated"))
             value(CoroutineName("prefix-middle-suffix"))
@@ -147,9 +148,30 @@ class CoreConditionTest {
         assertStringComparisons(logger, "unrelated") { type, value -> CoroutineNameCondition(type, value) }
     }
 
+    /** Override predicates use their selected context field for every string operation. */
+    @Test
+    fun nameOverridesApplyEveryComparisonToTheSelectedContextField() {
+        val loggerName = TestLogger(Context {
+            value(Name("prefix-middle-suffix"))
+            value(CoroutineName("unrelated"))
+        })
+        val coroutineName = TestLogger(Context {
+            value(Name("unrelated"))
+            value(CoroutineName("prefix-middle-suffix"))
+        })
+        for (case in stringCases) {
+            for ((value, expected) in listOf(case.matchingValue to true, case.nonMatchingValue to false)) {
+                val loggerOverride = LoggerNameOverrideCondition(Value(case.type), Value(value))
+                val coroutineOverride = CoroutineNameOverrideCondition(Value(case.type), Value(value))
+                assertEquals(expected, loggerOverride(loggerName, Level.INFO, null), "$loggerOverride")
+                assertEquals(expected, coroutineOverride(coroutineName, Level.INFO, null), "$coroutineOverride")
+            }
+        }
+    }
+
     /** Checks negated comparison behavior for absent names in both filters and override predicates. */
     @Test
-    fun `Missing context names match only negated comparisons in filters and overrides`() {
+    fun missingContextNamesMatchOnlyNegatedComparisonsInFiltersAndOverrides() {
         val withoutLoggerName = TestLogger(Context { value(CoroutineName("value")) })
         val withoutCoroutineName = TestLogger(Context { value(Name("value")) })
         val negativeTypes = setOf(
@@ -194,7 +216,7 @@ class CoreConditionTest {
 
     /** Verifies empty-string matching and case sensitivity across all string-based leaf filters. */
     @Test
-    fun `String conditions distinguish empty strings from missing context and are case sensitive`() {
+    fun stringConditionsDistinguishEmptyStringsFromMissingContextAndAreCaseSensitive() {
         val positiveTypes = setOf(
             StringConditionType.EQUALS,
             StringConditionType.CONTAINS,
@@ -219,7 +241,7 @@ class CoreConditionTest {
 
     /** Ensures each marker operation reads only its selected key or display-name field. */
     @Test
-    fun `Marker comparisons distinguish keys from display names`() {
+    fun markerComparisonsDistinguishKeysFromDisplayNames() {
         val types = mapOf(
             StringConditionType.EQUALS to (MarkerConditionType.KEY_EQUALS to MarkerConditionType.NAME_EQUALS),
             StringConditionType.NOT_EQUALS to (MarkerConditionType.KEY_NOT_EQUALS to MarkerConditionType.NAME_NOT_EQUALS),
@@ -241,13 +263,17 @@ class CoreConditionTest {
                 val nameCondition = MarkerCondition(Value(nameType), Value(value))
                 assertEquals(expected, keyCondition(logger, Level.INFO, "message", keyMarker), "$keyCondition")
                 assertEquals(expected, nameCondition(logger, Level.INFO, "message", nameMarker), "$nameCondition")
+                val keyOverride = MarkerOverrideCondition(Value(keyType), Value(value))
+                val nameOverride = MarkerOverrideCondition(Value(nameType), Value(value))
+                assertEquals(expected, keyOverride(logger, Level.INFO, keyMarker), "$keyOverride")
+                assertEquals(expected, nameOverride(logger, Level.INFO, nameMarker), "$nameOverride")
             }
         }
     }
 
     /** Checks absent-marker results, including the rejecting behavior of NOT_CONTAINS. */
     @Test
-    fun `Null markers follow each comparison null semantics`() {
+    fun nullMarkersFollowEachComparisonNullSemantics() {
         val matchingTypes = setOf(
             MarkerConditionType.KEY_NOT_EQUALS,
             MarkerConditionType.NAME_NOT_EQUALS,
@@ -262,13 +288,15 @@ class CoreConditionTest {
             for (value in listOf("", "value")) {
                 val condition = MarkerCondition(Value(type), Value(value))
                 assertEquals(type in matchingTypes, condition(logger, Level.INFO, "message", null), "$condition")
+                val override = MarkerOverrideCondition(Value(type), Value(value))
+                assertEquals(type in matchingTypes, override(logger, Level.INFO, null), "$override")
             }
         }
     }
 
     /** Ensures missing operation or operand providers fail rather than silently accepting an entry. */
     @Test
-    fun `Leaf conditions reject unresolved operation and value references`() {
+    fun leafConditionsRejectUnresolvedOperationAndValueReferences() {
         val missing = "missing-condition-test-provider"
         val operation = Ref<Nothing>(missing)
         val value = Ref<Nothing>(missing)
@@ -297,7 +325,7 @@ class CoreConditionTest {
 
     /** Checks unnamed defaults and identity-preserving replacement of inherited configuration ownership. */
     @Test
-    fun `Leaf conditions inherit replaceable config and default to unnamed`() {
+    fun leafConditionsInheritReplaceableConfigAndDefaultToUnnamed() {
         val conditions = stringFactories.map { it(Value(StringConditionType.EQUALS), Value("value")) } + listOf(
             LevelCondition(Value(Type.EQUALS), Value(Level.INFO)),
             MarkerCondition(Value(MarkerConditionType.KEY_EQUALS), Value("value"))
@@ -326,7 +354,7 @@ class CoreConditionTest {
 
     /** Round-trips each leaf filter's constructor state while excluding configuration ownership. */
     @Test
-    fun `Leaf condition serialization retains constructor properties but not config`() {
+    fun leafConditionSerializationRetainsConstructorPropertiesButNotConfig() {
         val type = Value(StringConditionType.CONTAINS)
         val value = Value("value")
         val name = Value("named")

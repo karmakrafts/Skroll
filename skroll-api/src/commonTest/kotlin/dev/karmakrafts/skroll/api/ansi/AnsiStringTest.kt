@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 class AnsiStringTest {
     /** Checks removal of a color sequence and reset while preserving surrounding text. */
     @Test
-    fun `cleanString removes ANSI sequences`() {
+    fun cleanStringRemovesAnsiSequences() {
         val boldRed = "${AnsiSequence.ESC}[1;31m"
         val reset = "${AnsiSequence.ESC}[0m"
         val s = AnsiString("${boldRed}Hello${reset} World")
@@ -34,7 +34,7 @@ class AnsiStringTest {
 
     /** Checks concatenation with plain text and equality of the resulting ANSI wrapper. */
     @Test
-    fun `plus operator appends string`() {
+    fun plusOperatorAppendsString() {
         val s = "Hello".toAnsi() + " World"
         assertEquals("Hello World", s.toString())
         assertEquals(AnsiString("Hello World"), s)
@@ -42,7 +42,7 @@ class AnsiStringTest {
 
     /** Checks concatenation of the raw contents of two ANSI wrappers. */
     @Test
-    fun `plus operator appends AnsiString`() {
+    fun plusOperatorAppendsAnsiString() {
         val s1 = "Hello".toAnsi()
         val s2 = " World".toAnsi()
         val result = s1 + s2
@@ -51,7 +51,7 @@ class AnsiStringTest {
 
     /** Checks that styling prepends a sequence without modifying the text. */
     @Test
-    fun `with operator prefixes with AnsiSequence`() {
+    fun withOperatorPrefixesWithAnsiSequence() {
         val seq = AnsiFg.red on AnsiBg.black
         val s = "Hello".toAnsi() with seq
         assertEquals("${seq}Hello", s.toString())
@@ -59,21 +59,21 @@ class AnsiStringTest {
 
     /** Checks placement of the reset sequence after the text. */
     @Test
-    fun `reset appends reset sequence`() {
+    fun resetAppendsResetSequence() {
         val s = "Hello".toAnsi().reset()
         assertEquals("Hello${AnsiSequence.reset}", s.toString())
     }
 
     /** Checks that wrapping plain text preserves its raw representation. */
     @Test
-    fun `toAnsi converts String to AnsiString`() {
+    fun toAnsiConvertsStringToAnsiString() {
         val s = "test".toAnsi()
         assertEquals("test", s.toString())
     }
 
     /** Checks delegated length, indexing, and subsequence operations on plain text. */
     @Test
-    fun `CharSequence implementation works`() {
+    fun charSequenceDelegatesLengthIndexingAndSubSequence() {
         val s = "Hello".toAnsi()
         assertEquals(5, s.length)
         assertEquals('H', s[0])
@@ -82,7 +82,7 @@ class AnsiStringTest {
 
     /** Checks removal of supported cursor/control endings and a multi-attribute SGR sequence. */
     @Test
-    fun `cleanString handles complex sequences`() {
+    fun cleanStringHandlesComplexSequences() {
         // Test with different endings: [ABCDEFGHIJKLm]
         val sequences = listOf(
             "${AnsiSequence.ESC}[1A",

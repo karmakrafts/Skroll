@@ -48,6 +48,21 @@ class LogstashConfigurationTest {
         }
     }
 
+    /** Checks direct construction validates hosts and both endpoint forms accept the port boundaries. */
+    @Test
+    fun destinationsValidateDirectConstructionAndPortBoundaries() {
+        listOf("", " ", "a b", "a\tb", "[::1]", "a,b", "a/b").forEach { host ->
+            assertFailsWith<IllegalArgumentException>(host) { LogstashDestination(host) }
+        }
+        listOf(-1, 65536).forEach { port ->
+            assertFailsWith<IllegalArgumentException>(port.toString()) { LogstashDestination("localhost", port) }
+        }
+        listOf(0, 65535).forEach { port ->
+            assertEquals(LogstashDestination("localhost", port), LogstashDestination.parse("localhost:$port"))
+            assertEquals(LogstashDestination("::1", port), LogstashDestination.parse("[::1]:$port"))
+        }
+    }
+
     /** Checks that invalid destination lists, queue sizes, buffer sizes, and timing limits fail at construction. */
     @Test
     fun optionsValidateBeforeStartingIo() {
@@ -96,6 +111,19 @@ class LogstashConfigurationTest {
         val expected = List(30) { first.selectDestination(3, -1, null) }
         assertEquals(expected, List(30) { second.selectDestination(3, -1, null) })
         assertEquals(setOf(0, 1, 2), expected.toSet())
+    }
+
+    /** Checks single-target policies never select another target and random rotation applies to every target. */
+    @Test
+    fun strategiesSupportSingleDestinationAndRandomConnectionLifetime() {
+        val random = RandomDestinationStrategy(connectionTTL = 2.seconds, random = Random(42))
+        listOf(PreferPrimaryStrategy(), RoundRobinStrategy(), random).forEach { strategy ->
+            assertEquals(0, strategy.selectDestination(1, -1, null))
+            assertEquals(0, strategy.selectDestination(1, 0, Duration.ZERO))
+            assertEquals(0, strategy.selectDestination(1, 0, 100.seconds))
+        }
+        assertEquals(2.seconds, random.connectionTTL(0))
+        assertEquals(2.seconds, random.connectionTTL(2))
     }
 
     /** Checks every lifecycle timeout rejects infinity and preserves its documented zero boundary. */

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -43,6 +44,15 @@ class LogstashEncoderTest {
         "Quotes \" slash \\ newline\n Unicode ä 🌍",
         "security"
     )
+
+    /** Checks a functional encoder forwards event bytes without adding connection framing. */
+    @Test
+    fun functionalEncoderUsesEmptyConnectionFramingByDefault() {
+        val encoder = LogstashEncoder { it.message.encodeToByteArray() }
+        assertContentEquals(event.message.encodeToByteArray(), encoder.encode(event))
+        assertContentEquals(byteArrayOf(), encoder.header())
+        assertContentEquals(byteArrayOf(), encoder.footer())
+    }
 
     /** Verifies one-line framing preserves escaped message content and the standard metadata fields. */
     @Test

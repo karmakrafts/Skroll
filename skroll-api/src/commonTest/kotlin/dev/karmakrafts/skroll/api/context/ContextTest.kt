@@ -42,19 +42,19 @@ class ContextTest {
 
     /** Checks that the empty context exposes no metadata mappings. */
     @Test
-    fun `EmptyContext elements is empty`() {
+    fun emptyContextElementsAreEmpty() {
         assertTrue(EmptyContext.elements.isEmpty())
     }
 
     /** Checks that typed lookup in the empty context returns no element. */
     @Test
-    fun `EmptyContext get returns null`() {
+    fun emptyContextGetReturnsNull() {
         assertNull(EmptyContext[TestKey1])
     }
 
     /** Checks that the empty context returns the right operand by identity. */
     @Test
-    fun `EmptyContext plus returns other context`() {
+    fun emptyContextPlusReturnsOtherContext() {
         val element = TestElement1()
         val otherContext = Context {
             this += element
@@ -64,7 +64,7 @@ class ContextTest {
 
     /** Checks storage and typed retrieval of two differently keyed elements. */
     @Test
-    fun `Context builder creates context with elements`() {
+    fun contextBuilderCreatesContextWithElements() {
         val e1 = TestElement1()
         val e2 = TestElement2()
         val context = Context {
@@ -79,7 +79,7 @@ class ContextTest {
 
     /** Checks insertion of an existing context's element through the builder copy operation. */
     @Test
-    fun `Context builder valuesFrom copies all elements from other context`() {
+    fun contextBuilderValuesFromCopiesAllElementsFromOtherContext() {
         val e1 = TestElement1()
         val otherCtx = Context { this += e1 }
         val context = Context {
@@ -91,7 +91,7 @@ class ContextTest {
 
     /** Checks metadata insertion through the builder's map overload. */
     @Test
-    fun `Context builder values call with Map adds elements`() {
+    fun contextBuilderValuesWithMapAddsElements() {
         val e1 = TestElement1()
         val context = Context {
             values(mapOf(TestKey1 to e1))
@@ -102,7 +102,7 @@ class ContextTest {
 
     /** Checks metadata insertion through the builder's iterable overload. */
     @Test
-    fun `Context builder values call with Iterable adds elements`() {
+    fun contextBuilderValuesWithIterableAddsElements() {
         val e1 = TestElement1()
         val context = Context {
             values(listOf(e1))
@@ -113,7 +113,7 @@ class ContextTest {
 
     /** Checks map insertion through the context builder's assignment operator. */
     @Test
-    fun `Context builder plusAssign with map adds elements`() {
+    fun contextBuilderPlusAssignWithMapAddsElements() {
         val e1 = TestElement1()
         val context = Context {
             this += mapOf(TestKey1 to e1)
@@ -124,7 +124,7 @@ class ContextTest {
 
     /** Checks iterable insertion through the context builder's assignment operator. */
     @Test
-    fun `Context builder plusAssign with iterable adds elements`() {
+    fun contextBuilderPlusAssignWithIterableAddsElements() {
         val e1 = TestElement1()
         val context = Context {
             this += listOf(e1)
@@ -135,7 +135,7 @@ class ContextTest {
 
     /** Checks that a nonempty context returns no element for an unrelated key. */
     @Test
-    fun `Context get returns null for missing key`() {
+    fun contextGetReturnsNullForMissingKey() {
         val context = Context {
             this += TestElement1()
         }
@@ -144,7 +144,7 @@ class ContextTest {
 
     /** Checks preservation of distinct keys when combining two contexts. */
     @Test
-    fun `Context plus merges elements from both contexts`() {
+    fun contextPlusMergesElementsFromBothContexts() {
         val e1 = TestElement1()
         val e2 = TestElement2()
 
@@ -160,7 +160,7 @@ class ContextTest {
 
     /** Checks that a right-hand element replaces a different element under the same key. */
     @Test
-    fun `Context plus overwrites elements with same key from right side`() {
+    fun contextPlusOverwritesElementsWithSameKeyFromRightSide() {
         val e1a = TestElement1()
         val e1b = TestElement1()
 
@@ -175,7 +175,7 @@ class ContextTest {
 
     /** Checks that adding empty metadata on the right preserves the existing mappings. */
     @Test
-    fun `Context plus with EmptyContext returns equal elements`() {
+    fun contextPlusWithEmptyContextReturnsEqualElements() {
         val e1 = TestElement1()
         val ctx1 = Context { this += e1 }
 
@@ -186,7 +186,7 @@ class ContextTest {
 
     /** Checks that combining contexts containing the same keyed element leaves a single mapping. */
     @Test
-    fun `Context plus with same elements de-duplicates`() {
+    fun contextPlusWithSameElementsDeduplicates() {
         val e1 = TestElement1()
         val ctx1 = Context { this += e1 }
         val ctx2 = Context { this += e1 }

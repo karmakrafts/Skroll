@@ -23,6 +23,7 @@ package dev.karmakrafts.skroll.logstash
 import dev.karmakrafts.skroll.api.ExperimentalLoggingApi
 import dev.karmakrafts.skroll.api.appender.Filter
 import dev.karmakrafts.skroll.api.logger.Level
+import dev.karmakrafts.skroll.api.marker.Marker
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
@@ -38,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -73,15 +75,24 @@ class LogstashAppenderTest {
     fun fullQueueDropsImmediatelyByDefault() = runTest {
         val gate = CompletableDeferred<Unit>()
         val socket = RecordingSocket()
+        val dropped = mutableListOf<Pair<String, LogstashDropReason>>()
         val appender = LogstashAppender(
             config(socket).copy(
-                ringBufferSize = 1, socketFactory = LogstashSocketFactory { _, _ -> gate.await(); socket }), plain
+                ringBufferSize = 1,
+                socketFactory = LogstashSocketFactory { _, _ -> gate.await(); socket },
+                listeners = listOf(object : LogstashListener {
+                    override fun eventDropped(event: LogstashEvent, reason: LogstashDropReason) {
+                        dropped += event.message to reason
+                    }
+                })
+            ), plain
         )
         try {
             runCurrent()
             appender.append(logger, Level.INFO, "accepted", null)
             appender.append(logger, Level.INFO, "dropped", null)
             assertEquals(1, appender.droppedEventCount)
+            assertEquals(listOf("dropped" to LogstashDropReason.QUEUE_FULL), dropped)
             gate.complete(Unit)
             appender.flushSuspend()
             assertEquals("accepted\n", socket.writes.joinToString(""))
@@ -147,13 +158,13 @@ class LogstashAppenderTest {
     /** Checks that shutdown counts both a dequeued, connection-blocked event and one still queued. */
     @Test
     fun shutdownAccountsForAnEventRemovedBeforeConnecting() = runTest {
-        val dropped = mutableListOf<String>()
+        val dropped = mutableListOf<Pair<String, LogstashDropReason>>()
         val appender = LogstashAppender(
             config(RecordingSocket()).copy(
                 socketFactory = LogstashSocketFactory { _, _ -> awaitCancellation() },
                 listeners = listOf(object : LogstashListener {
                     override fun eventDropped(event: LogstashEvent, reason: LogstashDropReason) {
-                        dropped += event.message
+                        dropped += event.message to reason
                     }
                 })
             ), plain
@@ -162,7 +173,9 @@ class LogstashAppenderTest {
         appender.append(logger, Level.INFO, "queued", null)
         runCurrent()
         appender.stopSuspend()
-        assertEquals(setOf("in-flight", "queued"), dropped.toSet())
+        assertEquals(
+            setOf("in-flight" to LogstashDropReason.SHUTDOWN, "queued" to LogstashDropReason.SHUTDOWN), dropped.toSet()
+        )
         assertEquals(2, appender.droppedEventCount)
         assertFalse(appender.isStarted)
     }
@@ -416,6 +429,7 @@ class LogstashAppenderTest {
             appender.flushSuspend()
             assertEquals(listOf("bad"), failed)
             assertEquals("good\n", socket.writes.single())
+            assertEquals(0, appender.droppedEventCount)
             assertTrue(appender.isStarted)
         }
         finally {
@@ -433,6 +447,7 @@ class LogstashAppenderTest {
             override fun footer() = "FOOTER\n".encodeToByteArray()
         }, filter = Filter { _, level, _, _ -> level >= Level.INFO })
         appender.append(logger, Level.DEBUG, "filtered", null)
+        appender.appendSuspend(logger, Level.DEBUG, "filtered suspend", null)
         appender.append(logger, Level.INFO, "accepted", null)
         appender.stopSuspend()
         assertEquals("HEADER\naccepted\nFOOTER\n", socket.writes.joinToString(""))
@@ -501,15 +516,88 @@ class LogstashAppenderTest {
     @Test
     fun manualStartAndStopWithoutStartingAreSafe() = runTest {
         var connections = 0
+        val dropped = mutableListOf<LogstashDropReason>()
         val appender = LogstashAppender(config(RecordingSocket()).copy(socketFactory = LogstashSocketFactory { _, _ ->
             connections++
             RecordingSocket()
-        }), autoStart = false)
+        }, listeners = listOf(object : LogstashListener {
+            override fun eventDropped(event: LogstashEvent, reason: LogstashDropReason) {
+                dropped += reason
+            }
+        })), autoStart = false)
         assertFalse(appender.isStarted)
         appender.append(logger, Level.INFO, "not started", null)
         appender.stopSuspend()
         assertEquals(0, connections)
         assertEquals(1, appender.droppedEventCount)
+        assertEquals(listOf(LogstashDropReason.NOT_STARTED), dropped)
+    }
+
+    /** Checks listeners and the encoder see the captured event and a complete connection lifecycle. */
+    @Test
+    fun listenersObserveCapturedEventAndConnectionLifecycle() = runTest {
+        val socket = RecordingSocket()
+        val lifecycle = mutableListOf<String>()
+        val connections = mutableListOf<LogstashDestination>()
+        val appended = mutableListOf<LogstashEvent>()
+        val encoded = mutableListOf<LogstashEvent>()
+        val sent = mutableListOf<Pair<LogstashEvent, Int>>()
+        val listener = object : LogstashListener {
+            override fun appenderStarted() {
+                lifecycle += "started"
+            }
+
+            override fun connectionOpened(destination: LogstashDestination) {
+                connections += destination
+                lifecycle += "opened"
+            }
+
+            override fun eventAppended(event: LogstashEvent) {
+                appended += event
+            }
+
+            override fun eventSent(event: LogstashEvent, byteCount: Int) {
+                sent += event to byteCount
+            }
+
+            override fun connectionClosed(destination: LogstashDestination) {
+                connections += destination
+                lifecycle += "closed"
+            }
+
+            override fun appenderStopped() {
+                lifecycle += "stopped"
+            }
+        }
+        val appender = LogstashAppender(config(socket).copy(listeners = listOf(listener)), LogstashEncoder {
+            encoded += it
+            plain.encode(it)
+        })
+        try {
+            val marker = object : Marker {
+                override val key = "logstash-listener-key"
+                override val name = "logstash-listener"
+                override var isEnabled = true
+            }
+            appender.appendSuspend(logger, Level.WARN, "ä", marker)
+            val event = appended.single()
+            assertSame(logger, event.logger)
+            assertEquals("test.logger", event.loggerName)
+            assertEquals(Level.WARN, event.level)
+            assertEquals("ä", event.message)
+            assertEquals("logstash-listener", event.markerName)
+            appender.flushSuspend()
+            assertSame(event, encoded.single())
+            assertSame(event, sent.single().first)
+            assertEquals(3, sent.single().second)
+            assertEquals(listOf("ä\n"), socket.writes)
+        }
+        finally {
+            appender.stopSuspend()
+        }
+        assertEquals(listOf("started", "opened", "closed", "stopped"), lifecycle)
+        assertEquals(List(2) { LogstashDestination("localhost") }, connections)
+        assertEquals(0, appender.droppedEventCount)
     }
 
     /** Checks batches use UTF-8 byte lengths, retain whole oversized events, and report individual event sizes. */

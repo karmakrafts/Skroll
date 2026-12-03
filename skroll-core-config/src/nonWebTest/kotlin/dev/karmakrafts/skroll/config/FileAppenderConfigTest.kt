@@ -41,7 +41,7 @@ class FileAppenderConfigTest {
 
     /** Verifies pattern, path, and formatter when conversion yields a runtime file appender. */
     @Test
-    fun `File appender is parsed correctly`() {
+    fun fileAppenderIsParsedCorrectly() {
         val source = Buffer()
         source.writeString(
             """

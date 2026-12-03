@@ -58,7 +58,7 @@ class CompositeConditionTest {
 
     /** Checks all boolean combinations through three children, plus empty and singleton inputs. */
     @Test
-    fun `Composites evaluate truth tables including empty and single child lists`() {
+    fun compositesEvaluateTruthTablesIncludingEmptyAndSingleChildLists() {
         assertResults(emptyList(), and = true, or = false, exactlyOne = false)
         assertResults(listOf(false), and = false, or = false, exactlyOne = false)
         assertResults(listOf(true), and = true, or = true, exactlyOne = true)
@@ -78,7 +78,7 @@ class CompositeConditionTest {
 
     /** Verifies conjunction does not invoke children after the first rejection. */
     @Test
-    fun `And stops evaluating after the first false result`() {
+    fun andStopsEvaluatingAfterTheFirstFalseResult() {
         val children = listOf(RecordingCondition(true), RecordingCondition(false), RecordingCondition(true))
         val condition = AndCondition(children.map { Value(it) })
         condition.config = SerializableConfig()
@@ -89,7 +89,7 @@ class CompositeConditionTest {
 
     /** Verifies disjunction does not invoke children after the first acceptance. */
     @Test
-    fun `Or stops evaluating after the first true result`() {
+    fun orStopsEvaluatingAfterTheFirstTrueResult() {
         val children = listOf(RecordingCondition(false), RecordingCondition(true), RecordingCondition(false))
         val condition = OrCondition(children.map { Value(it) })
         condition.config = SerializableConfig()
@@ -100,7 +100,7 @@ class CompositeConditionTest {
 
     /** Ensures exact-one matching counts every child's result rather than short-circuiting. */
     @Test
-    fun `Exactly one evaluates every child once`() {
+    fun exactlyOneEvaluatesEveryChildOnce() {
         val children = listOf(RecordingCondition(true), RecordingCondition(true), RecordingCondition(false))
         val condition = ExactlyOneCondition(children.map { Value(it) })
         condition.config = SerializableConfig()
@@ -111,7 +111,7 @@ class CompositeConditionTest {
 
     /** Checks identity and values of arguments received by children of each composite type. */
     @Test
-    fun `Composites forward all invocation arguments unchanged`() {
+    fun compositesForwardAllInvocationArgumentsUnchanged() {
         val marker = object : Marker {
             override val key: String = "key"
             override val name: String = "name"
@@ -135,7 +135,7 @@ class CompositeConditionTest {
 
     /** Checks eager ownership propagation independently of later short-circuit evaluation. */
     @Test
-    fun `Config propagates to all direct and referenced children even when evaluation short circuits`() {
+    fun configPropagatesToAllDirectAndReferencedChildrenEvenWhenEvaluationShortCircuits() {
         val direct = RecordingCondition(false)
         val referenced = RecordingCondition(true, Value("referenced"))
         val children = listOf(
@@ -158,7 +158,7 @@ class CompositeConditionTest {
 
     /** Verifies recursive ownership assignment across literal and template-linked composite children. */
     @Test
-    fun `Config propagates recursively through mixed nested composites`() {
+    fun configPropagatesRecursivelyThroughMixedNestedComposites() {
         val leaf = RecordingCondition(true, Value("leaf"))
         val inner = ExactlyOneCondition(listOf(TemplateRef("conditions", "leaf")))
         val middle = OrCondition(listOf(Value(inner)), Value("middle"))
@@ -177,7 +177,7 @@ class CompositeConditionTest {
 
     /** Checks that replacing the owner changes which named child a template resolves to. */
     @Test
-    fun `Reassigning config resolves references against the new config`() {
+    fun reassigningConfigResolvesReferencesAgainstTheNewConfig() {
         val firstChild = RecordingCondition(true, Value("child"))
         val secondChild = RecordingCondition(false, Value("child"))
 
@@ -197,7 +197,7 @@ class CompositeConditionTest {
 
     /** Records that direct interface implementations are evaluated but excluded from ownership propagation. */
     @Test
-    fun `Non abstract child conditions are evaluated without receiving config`() {
+    fun nonAbstractChildConditionsAreEvaluatedWithoutReceivingConfig() {
         val child = object : SerializableCondition {
             override var config: SerializableConfig
                 get() = error("Config must not be read")
@@ -214,7 +214,7 @@ class CompositeConditionTest {
 
     /** Checks that both reading ownership and invoking an uninitialized composite fail. */
     @Test
-    fun `Uninitialized composite config cannot be read or used to resolve children`() {
+    fun uninitializedCompositeConfigCannotBeReadOrUsedToResolveChildren() {
         for (condition in composites(listOf(Value(RecordingCondition(true))))) {
             val readException = assertFails { condition.config }
             val invokeException = assertFails { condition(logger, Level.INFO, "message", null) }
@@ -225,7 +225,7 @@ class CompositeConditionTest {
 
     /** Checks that unresolved named children fail during ownership assignment, before evaluation. */
     @Test
-    fun `Missing condition references fail when config is assigned`() {
+    fun missingConditionReferencesFailWhenConfigIsAssigned() {
         for (condition in composites(listOf(TemplateRef("conditions", "missing")))) {
             val exception = assertFailsWith<IllegalStateException> { condition.config = SerializableConfig() }
             assertEquals("Could not find pre-defined condition named 'missing'", exception.message)
@@ -234,7 +234,7 @@ class CompositeConditionTest {
 
     /** Verifies unnamed defaults and explicit template identifiers for all composite types. */
     @Test
-    fun `Composite names default to null and preserve explicit names`() {
+    fun compositeNamesDefaultToNullAndPreserveExplicitNames() {
         for (condition in composites(emptyList())) {
             assertNull(condition.name.resolve())
         }
@@ -249,7 +249,7 @@ class CompositeConditionTest {
 
     /** Checks constructor-state round trips while configuration ownership remains transient. */
     @Test
-    fun `Composite serialization omits config and retains constructor properties`() {
+    fun compositeSerializationOmitsConfigAndRetainsConstructorProperties() {
         val config = SerializableConfig()
         val and = AndCondition(emptyList(), Value("and"))
         val or = OrCondition(emptyList(), Value("or"))
@@ -279,7 +279,7 @@ class CompositeConditionTest {
 
     /** Loads nested built-in predicates and checks they evaluate after root ownership is assigned. */
     @Test
-    fun `Nested built in conditions loaded from JSON receive config and evaluate`() {
+    fun nestedBuiltInConditionsLoadedFromJsonReceiveConfigAndEvaluate() {
         val source = Buffer()
         source.writeString(
             """
