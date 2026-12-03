@@ -21,16 +21,23 @@ package dev.karmakrafts.skroll.config.extension
 import dev.karmakrafts.skroll.config.SerializableConfig
 
 /**
- * A provider that supplies a value.
+ * Computes a named reference's value each time that reference is resolved.
+ *
+ * @param T supplied value type.
  */
 typealias Provider<T> = () -> T
 
 /**
- * A provider that supplies a value based on a template string and the current configuration.
+ * Resolves a template name using the receiver configuration as context.
+ * The argument is the name after the prefix, not the complete reference expression.
+ *
+ * @param T resolved template value type.
  */
 typealias TemplateProvider<T> = SerializableConfig.(String) -> T
 
 /**
- * A provider for built-in values identified by a string.
+ * Looks up a built-in token, such as an enum entry name in a template argument.
+ *
+ * @param T value produced for the token.
  */
 typealias BuiltinProvider<T> = (String) -> T

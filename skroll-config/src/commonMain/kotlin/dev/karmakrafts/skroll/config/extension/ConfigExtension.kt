@@ -19,13 +19,12 @@
 package dev.karmakrafts.skroll.config.extension
 
 /**
- * Interface for providing extensions to the Lognity configuration.
- *
- * This allows registering custom appenders and conditions that can be used within the configuration.
+ * Registration callback installed through [dev.karmakrafts.skroll.config.SerializableConfig.uses]
+ * to supply serializable types, runtime factories, or reference providers.
  */
 fun interface ConfigExtension {
     /**
-     * Registers the extension's components using the provided [ConfigExtensionRegistrar].
+     * Adds this extension's types and providers to the receiver registrar.
      */
     fun ConfigExtensionRegistrar.register()
 }

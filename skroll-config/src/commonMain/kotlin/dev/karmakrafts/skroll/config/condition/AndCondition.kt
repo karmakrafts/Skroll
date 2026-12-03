@@ -28,7 +28,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Composite condition which conjunctively combines all of its sub-conditions.
+ * Built-in `and` predicate accepting an entry when all children match, including an empty list.
+ * Evaluation stops at the first rejection. Assigning a configuration propagates it only to
+ * resolved children derived from [AbstractSerializableCondition].
+ *
+ * @property conditions child references resolved against the owning configuration in list order.
+ * @param name optional inherited condition name for template lookup.
  */
 @SerialName("and")
 @Serializable

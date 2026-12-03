@@ -21,25 +21,47 @@ package dev.karmakrafts.skroll.config.ansi
 import dev.karmakrafts.skroll.api.ansi.AnsiFg
 import kotlinx.serialization.Serializable
 
+/**
+ * Serializable names exposed by the `Foreground` built-in configuration provider.
+ *
+ * @property value ANSI foreground sequence represented by this name.
+ */
 @Serializable
 enum class SerializableAnsiFg(val value: AnsiFg) {
     // @formatter:off
+    /** Terminal's default foreground. */
     DEFAULT  (AnsiFg.default),
+    /** Standard black foreground. */
     BLACK    (AnsiFg.black),
+    /** Standard red foreground. */
     RED      (AnsiFg.red),
+    /** Standard green foreground. */
     GREEN    (AnsiFg.green),
+    /** Standard yellow foreground. */
     YELLOW   (AnsiFg.yellow),
+    /** Standard blue foreground. */
     BLUE     (AnsiFg.blue),
+    /** Standard purple foreground. */
     PURPLE   (AnsiFg.purple),
+    /** Standard cyan foreground. */
     CYAN     (AnsiFg.cyan),
+    /** Standard white foreground. */
     WHITE    (AnsiFg.white),
+    /** High-intensity black foreground. */
     HI_BLACK (AnsiFg.hiBlack),
+    /** High-intensity red foreground. */
     HI_RED   (AnsiFg.hiRed),
+    /** High-intensity green foreground. */
     HI_GREEN (AnsiFg.hiGreen),
+    /** High-intensity yellow foreground. */
     HI_YELLOW(AnsiFg.hiYellow),
+    /** High-intensity blue foreground. */
     HI_BLUE  (AnsiFg.hiBlue),
+    /** High-intensity purple foreground. */
     HI_PURPLE(AnsiFg.hiPurple),
+    /** High-intensity cyan foreground. */
     HI_CYAN  (AnsiFg.hiCyan),
+    /** High-intensity white foreground. */
     HI_WHITE (AnsiFg.hiWhite);
     // @formatter:on
 }

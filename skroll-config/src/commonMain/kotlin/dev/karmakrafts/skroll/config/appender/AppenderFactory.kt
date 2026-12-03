@@ -22,8 +22,8 @@ import dev.karmakrafts.skroll.api.config.ConfigBuilder
 import dev.karmakrafts.skroll.api.format.Formatter
 
 /**
- * Factory type for creating an appender from its serializable description.
+ * Adds a runtime appender to the receiver builder using a description and the selected formatter.
  *
- * @param C the type of the serializable appender description.
+ * @param C serializable description type accepted by this factory.
  */
 typealias AppenderFactory<C> = ConfigBuilder.(config: C, formatter: Formatter) -> Unit

@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.config.condition
 import dev.karmakrafts.skroll.config.SerializableConfig
 import kotlinx.serialization.Transient
 
+/** Stores a condition's owning configuration without serializing it. */
 abstract class AbstractSerializableCondition : SerializableCondition {
+    /** Backing configuration for subclasses; reading it before ownership is assigned fails. */
     @Transient
     protected lateinit var _config: SerializableConfig
     override var config: SerializableConfig

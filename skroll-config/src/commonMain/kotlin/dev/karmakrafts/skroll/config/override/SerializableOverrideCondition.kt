@@ -23,11 +23,11 @@ import dev.karmakrafts.skroll.config.SerializableConfig
 import kotlinx.serialization.Transient
 
 /**
- * Interface for serializable log configuration override conditions.
+ * Polymorphic logger override predicate with access to the configuration that owns it.
  */
 interface SerializableOverrideCondition : OverrideCondition {
     /**
-     * The configuration this condition belongs to.
+     * Configuration assigned by the enclosing [SerializableOverride] for reference resolution.
      */
     @Transient
     var config: SerializableConfig

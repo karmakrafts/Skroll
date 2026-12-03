@@ -31,6 +31,13 @@ import web.http.text
 @JsName("fetch")
 private external fun fetch(input: String): Promise<Response>
 
+/**
+ * Loads JSON defaults from a local file in Node.js or fetched response text in a browser,
+ * then invokes [block] without restoring the previous defaults afterward.
+ *
+ * @param path filesystem path in Node.js or URL passed to browser fetch.
+ * @param block action run after loading and decoding succeed.
+ */
 actual suspend fun Backend.withDefaultConfig( // @formatter:off
     path: String,
     block: suspend () -> Unit

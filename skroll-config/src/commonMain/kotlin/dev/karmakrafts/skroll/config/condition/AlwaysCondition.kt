@@ -28,7 +28,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Condition that always evaluates to true.
+ * Built-in `always` predicate accepting every log entry, independent of configuration or arguments.
  */
 @SerialName("always")
 @Serializable

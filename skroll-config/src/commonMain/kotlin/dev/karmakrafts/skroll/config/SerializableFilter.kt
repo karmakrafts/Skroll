@@ -30,12 +30,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Serializable filter that decides whether a log entry should be passed to an appender.
+ * Appender filter accepting an entry only when every resolved condition matches.
+ * Evaluation stops at the first rejection; an empty list accepts every entry.
  *
- * The filter holds a list of [conditions]; all conditions must evaluate to true for
- * a message to be accepted (logical AND).
- *
- * @property conditions list of conditions evaluated in order; defaults to a single [AlwaysCondition].
+ * @property conditions predicates resolved against [config] in list order; defaults to [AlwaysCondition].
  */
 @Serializable
 data class SerializableFilter(
@@ -43,6 +41,7 @@ data class SerializableFilter(
 ) : Filter {
     @Transient
     private lateinit var _config: SerializableConfig
+    /** Owning configuration, propagated to all resolved conditions on assignment; unset until assigned. */
     var config: SerializableConfig
         get() = _config
         set(value) {

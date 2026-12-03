@@ -24,7 +24,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertSame
 
+/** Verifies initialization and replacement of a serializable condition's configuration ownership. */
 class AbstractSerializableConditionTest {
+    /** Checks the failure reported when the backing configuration has never been assigned. */
     @Test
     fun `Reading config before initialization fails`() {
         val condition = RecordingCondition(true)
@@ -33,6 +35,7 @@ class AbstractSerializableConditionTest {
         assertEquals("lateinit property _config has not been initialized", exception.message)
     }
 
+    /** Checks that assignments preserve object identity and replace the previous owner. */
     @Test
     fun `Config retains the assigned instance and can be replaced`() {
         val condition = RecordingCondition(true)

@@ -21,6 +21,7 @@ package dev.karmakrafts.skroll.config.appender
 import dev.karmakrafts.skroll.config.SerializableConfig
 import kotlinx.serialization.Transient
 
+/** Stores appender ownership and propagates each assigned configuration to the resolved filter. */
 abstract class AbstractSerializableAppender : SerializableAppender {
     @Transient
     private lateinit var _config: SerializableConfig

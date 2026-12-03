@@ -22,16 +22,17 @@ import dev.karmakrafts.skroll.config.SerializableConfig
 import kotlinx.serialization.Serializable
 
 /**
- * A wrapper for a value that can either be provided directly or referenced by name.
+ * Configuration value represented as a literal, a provider reference, a template, or interpolated text.
  *
- * @param T the type of the value.
+ * @param T resolved value type.
  */
 @Serializable(with = RefOrValueSerializer::class)
 sealed interface RefOrValue<out T> {
     /**
-     * A reference to a value provided by a configuration provider.
+     * Looks up and invokes a named provider on every resolution; a missing provider fails.
      *
-     * @property name the name of the reference.
+     * @param T result type expected from the provider.
+     * @property name case-sensitive provider registration key.
      */
     data class Ref<out T>(val name: String) : RefOrValue<T> {
         override fun resolve(): T {
@@ -42,11 +43,13 @@ sealed interface RefOrValue<out T> {
     }
 
     /**
-     * A special reference which starts with a prefix identifiers and which
-     * may access the individual [SerializableConfig] instance.
+     * Configuration-aware reference resolved only through [resolveTemplate].
+     * Direct resolution, including use as an interpolated string segment, fails.
      *
-     * @property prefix The prefix with which every template reference of this type begins.
-     * @property name The name of the reference.
+     * @param T result type expected from the template provider.
+     * @property prefix case-sensitive template provider registration key.
+     * @property name template identifier passed to the provider.
+     * @property parameters parsed arguments retained for serialization; not passed to the provider by resolution.
      */
     data class TemplateRef<out T>(
         val prefix: String, val name: String, val parameters: List<RefOrValue<*>> = emptyList()
@@ -61,34 +64,37 @@ sealed interface RefOrValue<out T> {
     }
 
     /**
-     * A direct value.
+     * Literal returned unchanged by either resolution method.
      *
-     * @property value the value.
+     * @param T literal value type.
+     * @property value stored literal, including null when allowed by [T].
      */
     data class Value<out T>(val value: T) : RefOrValue<T> {
         override fun resolve(): T = value
     }
 
     /**
-     * A string that contains mixed literal segments and references.
+     * Text formed by resolving each segment directly and concatenating its string representation.
      *
-     * @property segments the segments of the string.
+     * @property segments ordered literals or references; template segments cannot be resolved this way.
      */
     data class LerpedString(val segments: List<RefOrValue<*>>) : RefOrValue<String> {
         override fun resolve(): String = segments.joinToString("") { seg -> seg.resolve().toString() }
     }
 
     /**
-     * Resolves the value.
+     * Obtains a literal or invokes a provider without configuration context.
+     * [TemplateRef] rejects this operation; references are not cached.
      *
-     * @return the resolved value.
+     * @return the current resolved value.
      */
     fun resolve(): T
 
     /**
-     * Resolves the value associated with this RefOrValue object
-     * based on the context of the [SerializableConfig] instance.
-     * Note that this function should always be preferred over [resolve] whenever possible.
+     * Resolves a template against [config], or delegates to [resolve] for other representations.
+     *
+     * @param config receiver supplied to a template provider.
+     * @return the template result or directly resolved value.
      */
     fun resolveTemplate(config: SerializableConfig): T = resolve()
 

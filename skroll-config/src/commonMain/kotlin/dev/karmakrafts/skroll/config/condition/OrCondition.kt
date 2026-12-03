@@ -28,7 +28,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Composite condition which disjunctively combines all of its sub-conditions.
+ * Built-in `or` predicate accepting an entry when any child matches; an empty list rejects it.
+ * Evaluation stops at the first match. Assigning a configuration propagates it only to
+ * resolved children derived from [AbstractSerializableCondition].
+ *
+ * @property conditions child references resolved against the owning configuration in list order.
+ * @param name optional inherited condition name for template lookup.
  */
 @SerialName("or")
 @Serializable

@@ -36,10 +36,9 @@ import kotlin.contracts.contract
 import kotlin.reflect.KClass
 
 /**
- * Registrar for custom configuration extensions.
- *
- * This class provides methods to register custom appender and condition types,
- * allowing them to be used in the polymorphic serialization of the configuration.
+ * Collects polymorphic configuration types, appender/formatter factories, and reference providers.
+ * Extensions receive the shared instance through [ConfigExtension.register]. Serializable type
+ * registrations must precede the first access to the shared configuration serializers module.
  */
 @SerializableConfigDsl
 class ConfigExtensionRegistrar internal constructor() {
@@ -68,13 +67,11 @@ class ConfigExtensionRegistrar internal constructor() {
     internal val builtinProviders: HashMap<String, BuiltinProvider<Any?>> = HashMap()
 
     /**
-     * Finds a previously registered built-in provider by its prefix.
+     * Looks up a built-in token resolver without invoking it.
      *
-     * Built-in providers are lightweight resolvers that map a textual token
-     * (the part after the prefix) to a computed value.
-     *
-     * @param prefix the prefix the provider was registered with.
-     * @return the provider cast to [T] if present, or null when not found.
+     * @param T expected result type; the registry does not verify this type argument.
+     * @param prefix case-sensitive registration key.
+     * @return the registered callback, or null if absent.
      */
     @Suppress("UNCHECKED_CAST")
     fun <T> findBuiltinProvider(prefix: String): BuiltinProvider<T>? = lock.withLock {
@@ -82,27 +79,22 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Registers a built-in provider that is addressed by a textual prefix.
+     * Installs or replaces the resolver for a built-in prefix, used by `<prefix.name>` arguments.
      *
-     * Examples for prefixes could be "env" or "sys". The concrete value is
-     * resolved by the provider from the remaining token after the prefix.
-     *
-     * @param prefix unique, case-sensitive prefix used in configuration.
-     * @param provider function that resolves a value from the token that
-     * follows the prefix.
+     * @param prefix case-sensitive key preceding the dot.
+     * @param provider callback receiving the token after the dot.
      */
     fun registerBuiltinProvider(prefix: String, provider: BuiltinProvider<Any?>) = lock.withLock {
         builtinProviders[prefix] = provider
     }
 
     /**
-     * Registers all constants of an enum as a built-in provider.
+     * Installs a built-in resolver returning the first entry with an exactly matching [Enum.name],
+     * or null for an unknown name.
      *
-     * The created provider resolves the token to the enum constant with the
-     * matching [Enum.name].
-     *
-     * @param prefix prefix under which the enum values are exposed.
-     * @param values iterable of enum constants to resolve from.
+     * @param E enum type exposed by the resolver.
+     * @param prefix registration key, replacing any existing built-in provider.
+     * @param values entries searched on each invocation.
      */
     fun <E : Enum<E>> registerBuiltinEnum(prefix: String, values: Iterable<E>) {
         registerBuiltinProvider(prefix) { name ->
@@ -111,13 +103,11 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Looks up a template provider for the given prefix.
+     * Looks up a configuration-aware template resolver without invoking it.
      *
-     * Template providers can produce values based on a template string and the
-     * current configuration context.
-     *
-     * @param prefix the prefix the provider was registered with.
-     * @return the provider cast to [T] if present, or null otherwise.
+     * @param T expected result type, unchecked by the registry.
+     * @param prefix case-sensitive template prefix.
+     * @return the registered callback, or null if absent.
      */
     @Suppress("UNCHECKED_CAST")
     fun <T> findTemplateProvider(prefix: String): TemplateProvider<T>? = lock.withLock {
@@ -125,24 +115,21 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Registers a template provider under the given prefix.
+     * Installs or replaces a resolver for `{prefix:name}` template references.
      *
-     * Template providers receive the template string and the current
-     * [dev.karmakrafts.skroll.config.SerializableConfig] as receiver to compute
-     * a value.
-     *
-     * @param prefix unique, case-sensitive prefix used to address this provider.
-     * @param provider the provider function.
+     * @param prefix case-sensitive key preceding the colon.
+     * @param provider callback receiving the configuration as receiver and the template name as argument.
      */
     fun registerTemplateProvider(prefix: String, provider: TemplateProvider<Any?>) = lock.withLock {
         templateProviders[prefix] = provider
     }
 
     /**
-     * Finds a previously registered named provider.
+     * Looks up the callback used to resolve a plain named reference.
      *
-     * @param name the name the provider was registered with.
-     * @return the provider cast to [T] if present, or null when not found.
+     * @param T expected result type, unchecked by the registry.
+     * @param name case-sensitive reference name.
+     * @return the registered callback without invoking it, or null if absent.
      */
     @Suppress("UNCHECKED_CAST")
     fun <T> findProvider(name: String): Provider<T>? = lock.withLock {
@@ -150,30 +137,30 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Registers a configuration provider.
+     * Installs or replaces the callback invoked when `{name}` is resolved.
      *
-     * @param name the name of the provider.
-     * @param provider the provider function.
+     * @param name case-sensitive reference key.
+     * @param provider callback evaluated separately on each resolution.
      */
     fun registerProvider(name: String, provider: Provider<Any?>) = lock.withLock {
         providers[name] = provider
     }
 
     /**
-     * Registers a formatter type.
+     * Installs or replaces the formatter factory selected by an appender's formatter name.
      *
-     * @param name the name of the formatter type.
-     * @param factory Factory function for creating new instances of the given formatter.
+     * @param name case-sensitive formatter identifier.
+     * @param factory callback called for each appender converted to a runtime configuration.
      */
     fun registerFormatterType(name: String, factory: () -> Formatter) = lock.withLock {
         formatterFactories[name] = factory
     }
 
     /**
-     * Registers a custom appender type and its corresponding factory.
+     * Adds [A] to polymorphic appender serialization and associates it with a runtime builder callback.
      *
-     * @param A the type of the serializable appender to register.
-     * @param factory the factory responsible for creating the appender instance.
+     * @param A serializable appender description class.
+     * @param factory callback stored for later runtime configuration construction, not invoked here.
      */
     @Suppress("UNCHECKED_CAST")
     inline fun <reified A : SerializableAppender> registerAppenderType(noinline factory: AppenderFactory<A>) {
@@ -191,9 +178,9 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Registers a custom condition type.
+     * Adds [C] to the polymorphic serializable filter-condition registrations.
      *
-     * @param C the type of the serializable condition to register.
+     * @param C condition class whose serializer is registered.
      */
     inline fun <reified C : SerializableCondition> registerConditionType() {
         val oldCallback = conditionTypes.load()
@@ -204,9 +191,9 @@ class ConfigExtensionRegistrar internal constructor() {
     }
 
     /**
-     * Registers a custom override condition type.
+     * Adds [C] to the polymorphic logger-override predicate registrations.
      *
-     * @param C the type of the override condition to register.
+     * @param C override condition class whose serializer is registered.
      */
     inline fun <reified C : SerializableOverrideCondition> registerOverrideConditionType() {
         val oldCallback = overrideConditionTypes.load()

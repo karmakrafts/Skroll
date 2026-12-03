@@ -46,19 +46,19 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlin.math.max
 
 /**
- * Serializable representation of the Lognity configuration.
+ * JSON configuration whose references are resolved when building a cached runtime [Config].
  *
- * This mirrors the JSON schema used to configure Lognity. It can be loaded from
- * a JSON source and then applied to a ConfigBuilder or converted into a Config.
+ * Construction assigns this configuration to its appenders and overrides. Reusable conditions
+ * are exposed through the built-in `conditions` template provider.
  *
- * @property version configuration format version. Must match [VERSION].
- * @property level default log level.
- * @property enabled whether logging is enabled globally.
- * @property appenders A list of configured appenders.
- * @property conditions A list of globally reusable conditions.
- * @property overrides A list of dynamic per-logger property overrides.
- * @property sanitizationMode The sanitization mode used to hide secrets in logs.
- * @property levelColors Overrides for the default log level colors.
+ * @property version format version checked by [load] against [VERSION].
+ * @property level requested level, combined with [Level.default] by [getCombinedLevel].
+ * @property enabled reference or literal controlling global logging enablement.
+ * @property appenders descriptions converted by registered appender and formatter factories.
+ * @property conditions named conditions available through `{conditions:name}` references.
+ * @property overrides conditional changes to logger levels and enablement.
+ * @property sanitizationMode reference or literal selecting secret sanitization.
+ * @property levelColors level-specific ANSI color strings, resolved when building the runtime configuration.
  */
 @Serializable
 data class SerializableConfig( // @formatter:off
@@ -72,24 +72,23 @@ data class SerializableConfig( // @formatter:off
     @SerialName("level_colors") val levelColors: Map<Level, RefOrValue<String>> = emptyMap()
 ) { // @formatter:on
     /**
-     * Companion for utilities and constants related to [SerializableConfig].
+     * Registers shared configuration extensions and loads the supported JSON format.
      */
     companion object {
         /**
-         * Configuration format version supported by this library.
-         * Config files must specify the same version to be accepted.
+         * Format version accepted by [load]; also used when JSON omits the version.
          */
         const val VERSION: Int = 1
 
         internal val extensionRegistrar: ConfigExtensionRegistrar = ConfigExtensionRegistrar()
 
         /**
-         * Registers a configuration extension.
+         * Invokes [extension] against the shared registrar.
          *
-         * Extensions are used to register custom appender and condition types so they
-         * can be deserialized from JSON.
+         * Register serializable types before the lazily created [serializersModule] is first used;
+         * later type registrations do not rebuild that module.
          *
-         * @param extension the extension to register.
+         * @param extension registrations to add to configuration loading and resolution.
          */
         infix fun uses(extension: ConfigExtension) = with(extension) {
             with(extensionRegistrar) {
@@ -119,6 +118,7 @@ data class SerializableConfig( // @formatter:off
             }
         }
 
+        /** Serialization registrations captured on first access from the shared extension registrar. */
         @InternalConfigApi
         val serializersModule: SerializersModule by lazy(extensionRegistrar::createSerializersModule)
 
@@ -135,13 +135,14 @@ data class SerializableConfig( // @formatter:off
         }
 
         /**
-         * Loads and decodes a [SerializableConfig] from the given Source.
+         * Reads all remaining text from [source] and decodes a configuration without closing it.
          *
-         * The content must be JSON following the Lognity configuration schema. Unknown
-         * keys and comments are allowed. The [version] is validated against [VERSION].
+         * Unknown keys, comments, and trailing commas are accepted. Decoding also propagates
+         * configuration ownership, which can resolve condition references.
          *
-         * @return the decoded [SerializableConfig].
-         * @throws IllegalStateException when the version in the file is incompatible with [VERSION].
+         * @param source JSON input positioned at the configuration text.
+         * @return the decoded configuration with a supported version.
+         * @throws IllegalStateException if the decoded version differs from [VERSION].
          */
         fun load(source: Source): SerializableConfig {
             val config = json.decodeFromString<SerializableConfig>(source.readString())
@@ -183,9 +184,8 @@ data class SerializableConfig( // @formatter:off
     }
 
     /**
-     * Calculates the combined log level.
-     *
-     * @return the resolved log level.
+     * Resolves [level] and returns the smaller of it and the current [Level.default].
+     * This is evaluated again on each call, independently of the cached runtime configuration.
      */
     fun getCombinedLevel(): Level {
         val defaultLevel = Level.default
@@ -195,30 +195,28 @@ data class SerializableConfig( // @formatter:off
     }
 
     /**
-     * Applies this configuration to the given [ConfigBuilder].
+     * Copies the cached runtime configuration into the context [ConfigBuilder].
+     * The first application builds the same configuration returned by [asConfig].
      */
     context(builder: ConfigBuilder)
     fun applyConfig() = builder.setFrom(cachedConfig)
 
     /**
-     * Returns this configuration as a [Config] instance.
-     *
-     * @return the [Config] instance.
+     * Returns the runtime configuration, building and caching it on first access.
+     * Appenders with an unregistered formatter name or description type are skipped.
+     * Later reference changes do not rebuild the cached instance.
      */
     fun asConfig(): Config = cachedConfig
 
     /**
-     * Merges this configuration with another one.
+     * Copies this configuration with the greater version and resolved level of the two inputs,
+     * the conjunction of their resolved enable flags, and their concatenated appenders and overrides.
      *
-     * The resulting configuration will have:
-     * - The maximum version of both.
-     * - The higher log level of both.
-     * - `enabled` set to true only if both are enabled.
-     * - A combined list of appenders from both configurations.
-     * - A combined list of overrides from both configurations.
+     * Conditions, sanitization, and colors remain those of this instance. Appender and override
+     * objects are shared, so constructing the result reassigns their configuration ownership.
      *
-     * @param other the configuration to merge with.
-     * @return a new [SerializableConfig] representing the merged result.
+     * @param other configuration whose appenders and overrides follow this instance's entries.
+     * @return a new configuration with level and enablement stored as literal values.
      */
     operator fun plus(other: SerializableConfig): SerializableConfig = copy( // @formatter:off
         version = max(version, other.version),

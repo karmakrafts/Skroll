@@ -42,6 +42,14 @@ internal fun NSData.toByteArray(): ByteArray {
     return byteArray
 }
 
+/**
+ * Reads [path] from the main application bundle, installs the JSON defaults, and invokes [block].
+ * The first dot-separated component is the resource name and the last is its extension.
+ * Defaults remain installed after the block; a missing or unreadable resource fails before invocation.
+ *
+ * @param path bundle resource name with an optional extension.
+ * @param block action run after the resource is decoded.
+ */
 actual suspend fun Backend.withDefaultConfig(path: String, block: suspend () -> Unit) {
     val split = path.split(".")
     val fileEnding = if (split.size > 1) split.last() else null

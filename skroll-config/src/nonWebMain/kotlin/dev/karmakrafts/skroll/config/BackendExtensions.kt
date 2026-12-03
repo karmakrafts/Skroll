@@ -24,6 +24,13 @@ import dev.karmakrafts.skroll.api.backend.Backend
 import kotlinx.io.files.Path
 import kotlin.jvm.JvmName
 
+/**
+ * Installs JSON defaults from the system filesystem before invoking [block].
+ * The previous defaults are not restored on completion or failure.
+ *
+ * @param path configuration file path.
+ * @param block action run after loading succeeds.
+ */
 actual suspend fun Backend.withDefaultConfig( // @formatter:off
     path: String,
     block: suspend () -> Unit

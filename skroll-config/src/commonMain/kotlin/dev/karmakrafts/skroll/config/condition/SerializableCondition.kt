@@ -26,27 +26,26 @@ import dev.karmakrafts.skroll.config.serialization.RefOrValue
 import kotlinx.serialization.Transient
 
 /**
- * Base type for all filter conditions used by [dev.karmakrafts.skroll.config.SerializableFilter].
- *
- * Implementations decide based on the log [Level], message text, and optional [Marker].
+ * Polymorphic predicate used by serializable filters and composite conditions to accept log entries.
  */
 interface SerializableCondition {
+    /** Owning configuration for template resolution; must be assigned before dependent evaluation. */
     @Transient
     var config: SerializableConfig
 
     /**
-     * Optional name for this condition.
+     * Optional identifier used by the built-in `conditions` template provider.
      */
     val name: RefOrValue<String?>
 
     /**
-     * Evaluates the condition.
+     * Tests a log entry without writing it.
      *
-     * @param logger The current [Logger] instance.
-     * @param level The log level of the message being logged.
-     * @param message the log message.
-     * @param marker the log marker.
-     * @return true if the condition is met, false otherwise.
+     * @param logger logger producing the entry.
+     * @param level severity of the entry.
+     * @param message text to test.
+     * @param marker attached marker, if any.
+     * @return whether the entry satisfies this predicate.
      */
     operator fun invoke(logger: Logger, level: Level, message: String, marker: Marker?): Boolean
 }

@@ -25,9 +25,10 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
 /**
- * Sets the default configuration for the [Backend] from the given [Source].
+ * Decodes JSON from [source] and replaces the backend's default configuration specification.
+ * The source remains open; runtime configuration conversion is deferred until the specification runs.
  *
- * @param source the source containing the JSON configuration.
+ * @param source input whose remaining text is read by [SerializableConfig.load].
  */
 fun Backend.setDefaultConfig(source: Source) {
     val config = SerializableConfig.load(source)
@@ -35,9 +36,9 @@ fun Backend.setDefaultConfig(source: Source) {
 }
 
 /**
- * Sets the default configuration for the [Backend] from the given [Path].
+ * Opens [path], installs its JSON configuration as the backend default, and closes the file source.
  *
- * @param path the path to the JSON configuration file.
+ * @param path configuration file in the system filesystem.
  */
 fun Backend.setDefaultConfig(path: Path) {
     SystemFileSystem.source(path).use { source ->
@@ -46,10 +47,12 @@ fun Backend.setDefaultConfig(path: Path) {
 }
 
 /**
- * Executes the given [block] with the default configuration loaded from the given [path].
+ * Loads a platform-specific JSON resource into the backend defaults, then invokes [block].
+ * The previous defaults are not restored afterward, including when the block fails.
  *
- * @param path the path to the JSON configuration file.
- * @param block the block to execute.
+ * @param path filesystem path on non-web targets and Node.js, bundle resource on Apple targets,
+ * or fetch URL in a browser.
+ * @param block action run after configuration loading succeeds.
  */
 expect suspend fun Backend.withDefaultConfig( // @formatter:off
     path: String,

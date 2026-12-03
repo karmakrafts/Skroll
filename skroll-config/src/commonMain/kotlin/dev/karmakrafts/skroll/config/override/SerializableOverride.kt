@@ -26,11 +26,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * Serializable log configuration override.
+ * Conditional logger settings converted into a runtime override by [SerializableConfig].
  *
- * @property condition the condition that must be met for this override to be applied.
- * @property level the log level to use if the condition is met, or null to keep the original level.
- * @property enableState the enable state to use if the condition is met, or null to keep the original state.
+ * @property condition predicate selecting loggers to which the settings apply.
+ * @property level resolved replacement level, or null to leave the level unchanged.
+ * @property enableState resolved replacement enablement, serialized as `enabled`; null leaves it unchanged.
  */
 @Serializable
 data class SerializableOverride(
@@ -42,7 +42,8 @@ data class SerializableOverride(
     private lateinit var _config: SerializableConfig
 
     /**
-     * The configuration this override belongs to.
+     * Owning configuration, also assigned to [condition] whenever this property is set.
+     * Reading it before assignment fails.
      */
     var config: SerializableConfig
         get() = _config

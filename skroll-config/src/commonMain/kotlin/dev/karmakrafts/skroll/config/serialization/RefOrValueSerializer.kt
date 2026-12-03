@@ -36,29 +36,43 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Serializer for [RefOrValue] that handles both direct values and string references.
+ * Encodes literals with their underlying serializer and references as brace-delimited strings.
+ * Decoding requires a JSON decoder and recognizes `{name}`, `{prefix:name}`, template arguments,
+ * and mixed literal/reference text. Doubled braces are retained as literal text.
  *
- * References are denoted by curly braces, e.g., `{myReference}`.
- * If the value is a string, it can also contain multiple references interspersed with literals,
- * which will be parsed into a [LerpedString].
+ * Template argument parsing recognizes single-quoted strings and `<prefix.name>` built-in tokens,
+ * splitting at every comma even inside quoted strings. The current built-in validation requires
+ * parentheses within the argument, so ordinary built-in tokens fail decoding. Argument encoding
+ * writes resolved values as unquoted text, so argument syntax is not guaranteed to round-trip.
  *
- * @param T the type of the value being wrapped.
- * @property valueSerializer the serializer for the underlying value type.
+ * @param T wrapped value type.
+ * @param valueSerializer serializer used for non-reference values.
  */
 @OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
 class RefOrValueSerializer<T>(
     private val valueSerializer: KSerializer<T>
 ) : KSerializer<RefOrValue<T>> {
+    /** Characters defining reference and template-argument syntax. */
     companion object {
+        /** Opens a provider or template reference. */
         const val REFERENCE_BEGIN: Char = '{'
+        /** Closes a provider or template reference. */
         const val REFERENCE_END: Char = '}'
+        /** Separates a template provider prefix from its name. */
         const val TEMPLATE_DELIMITER: Char = ':'
+        /** Opens a template's argument list. */
         const val TEMPLATE_PARAM_BEGIN: Char = '('
+        /** Closes a template's argument list. */
         const val TEMPLATE_PARAM_END: Char = ')'
+        /** Splits template arguments during decoding. */
         const val TEMPLATE_PARAM_DELIMITER: Char = ','
+        /** Delimits literal string arguments. */
         const val TEMPLATE_PARAM_STR_DELIMITER: Char = '\''
+        /** Opens a built-in token used as a template argument. */
         const val TEMPLATE_PARAM_BUILTIN_BEGIN: Char = '<'
+        /** Closes a built-in token used as a template argument. */
         const val TEMPLATE_PARAM_BUILTIN_END: Char = '>'
+        /** Separates a built-in provider prefix from its token. */
         const val TEMPLATE_PARAM_BUILTIN_DELIMITER: Char = '.'
     }
 

@@ -28,8 +28,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Composite condition which combines all of its sub-conditions and
- * only evaluates to true if exactly one of the conditions matches.
+ * Built-in `exactly_one` predicate accepting an entry only when one child matches.
+ * Every child is evaluated, and an empty list rejects every entry. Assigning a configuration
+ * propagates it only to resolved children derived from [AbstractSerializableCondition].
+ *
+ * @property conditions child references resolved against the owning configuration in list order.
+ * @param name optional inherited condition name for template lookup.
  */
 @SerialName("exactly_one")
 @Serializable

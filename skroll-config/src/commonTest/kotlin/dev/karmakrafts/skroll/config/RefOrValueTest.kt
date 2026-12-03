@@ -28,7 +28,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
+/** Regression coverage for reference classification, interpolation, and quoted template arguments. */
 class RefOrValueTest {
+    /** Checks that boundary references and their separating literal become distinct string segments. */
     @Test
     fun `Multiple references at string boundaries are interpolated`() {
         val value = Json.decodeFromString<RefOrValue<String>>(""""{host}:{port}"""")
@@ -38,6 +40,7 @@ class RefOrValueTest {
         )
     }
 
+    /** Distinguishes plain references, template references, and doubled-brace literal patterns. */
     @Test
     fun `Bare references templates and escaped patterns retain their meaning`() {
         assertEquals(Ref("host"), Json.decodeFromString<RefOrValue<String>>(""""{host}""""))
@@ -51,6 +54,7 @@ class RefOrValueTest {
         )
     }
 
+    /** Ensures a closing brace within a quoted argument does not terminate the enclosing template. */
     @Test
     fun `Quoted closing braces inside template arguments do not end the reference`() {
         val value = Json.decodeFromString<RefOrValue<String>>(""""{templates:example('a}b')}"""")

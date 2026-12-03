@@ -26,7 +26,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/** Covers unconditional acceptance and stateless serialization of the built-in singleton predicate. */
 class AlwaysConditionTest {
+    /** Exercises all levels, empty text, and absent or disabled markers without changing acceptance. */
     @Test
     fun `Always matches regardless of log arguments`() {
         val logger = ConditionTestLogger()
@@ -45,6 +47,7 @@ class AlwaysConditionTest {
         assertEquals("always", AlwaysCondition.name.resolve())
     }
 
+    /** Checks that JSON contains no state and decoding returns the original singleton. */
     @Test
     fun `Serialization preserves singleton and omits transient state`() {
         val encoded = Json.encodeToString(AlwaysCondition.serializer(), AlwaysCondition)

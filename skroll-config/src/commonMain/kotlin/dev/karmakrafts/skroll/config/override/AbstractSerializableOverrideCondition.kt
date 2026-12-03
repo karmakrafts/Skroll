@@ -22,15 +22,12 @@ import dev.karmakrafts.skroll.config.SerializableConfig
 import kotlinx.serialization.Transient
 
 /**
- * Abstract base class for [SerializableOverrideCondition] implementations.
+ * Stores non-serialized configuration ownership for logger override predicates.
  */
 abstract class AbstractSerializableOverrideCondition : SerializableOverrideCondition {
     @Transient
     private lateinit var _config: SerializableConfig
 
-    /**
-     * The configuration this condition belongs to.
-     */
     override var config: SerializableConfig
         get() = _config
         set(value) {

@@ -24,32 +24,31 @@ import dev.karmakrafts.skroll.config.serialization.RefOrValue
 import kotlinx.serialization.Transient
 
 /**
- * Serializable description of an appender used by Lognity.
- *
- * This is the polymorphic base type for all appender definitions that can
- * appear in the JSON configuration.
+ * Polymorphic appender description interpreted by a registered [AppenderFactory].
+ * Implementations expose resolvable settings rather than writing log entries themselves.
  */
 interface SerializableAppender {
+    /** Owning configuration used to resolve templates; assigned by [SerializableConfig]. */
     @Transient
     var config: SerializableConfig
 
     /**
-     * The log pattern to use for this appender.
+     * Pattern string supplied to the runtime appender after reference resolution.
      */
     val pattern: RefOrValue<String>
 
     /**
-     * The name of the formatter to use for this appender.
+     * Registered formatter factory name; an unknown name causes this appender to be skipped.
      */
     val formatter: RefOrValue<String>
 
     /**
-     * The filter to apply to this appender.
+     * Entry filter resolved against the owning configuration.
      */
     val filter: RefOrValue<SerializableFilter>
 
     /**
-     * Optional name for this appender.
+     * Runtime appender name, or a reference resolving to null for an unnamed appender.
      */
     val name: RefOrValue<String?>
 }
