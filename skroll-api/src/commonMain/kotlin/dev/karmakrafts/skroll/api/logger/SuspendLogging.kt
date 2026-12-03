@@ -26,18 +26,15 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.CoroutineName as KxCoroutineName
 
 /**
- * Creates a new [Logger] that derives from this instance within a coroutine.
+ * Derives through the current backend, adding the current coroutine name to copied logger metadata when available.
  *
- * This function is similar to [derive], but it is a suspend function and automatically
- * propagates the current [CoroutineName] from the [currentCoroutineContext] to the new logger's
- * context if it is present.
+ * Existing context mappings are copied first, a present coroutine name replaces existing name
+ * metadata for [CoroutineName], and [contextSpec] runs last. If no coroutine name is present,
+ * any copied coroutine-name element is retained. The source logger's name is passed separately
+ * to the backend; its configuration and mutable state are not copied.
  *
- * The derived logger keeps the same name as this logger (if any) and starts with a copy
- * of this logger's Context. The provided [contextSpec] is then applied on top, allowing you
- * to add or override context values for the derived instance without mutating the original.
- *
- * @param contextSpec A Context builder that augments the copied context for the derived logger.
- * @return A new Logger sharing the same name and configuration, with an extended Context including the coroutine name.
+ * @param contextSpec Final metadata additions or replacements, empty by default.
+ * @return The logger returned by [Backend.createLogger].
  */
 suspend inline fun Logger.deriveSuspend(crossinline contextSpec: ContextSpec = {}): Logger {
     val coroutineContext = currentCoroutineContext()

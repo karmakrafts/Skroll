@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.api.ansi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Checks foreground code values and foreground/background sequence composition. */
 class AnsiFgTest {
+    /** Checks decimal strings for every predefined foreground color. */
     @Test
     fun `toString returns numeric value as string`() {
         assertEquals("39", AnsiFg.default.toString())
@@ -44,6 +46,7 @@ class AnsiFgTest {
         assertEquals("97", AnsiFg.hiWhite.toString())
     }
 
+    /** Checks that normal red on black emits the background sequence before the reset-style foreground sequence. */
     @Test
     fun `on returns correct AnsiSequence`() {
         val fg = AnsiFg.red
@@ -55,6 +58,7 @@ class AnsiFgTest {
         assertEquals(expected, result.toString())
     }
 
+    /** Checks that bold red on black emits the background sequence before the bold foreground sequence. */
     @Test
     fun `boldOn returns correct AnsiSequence`() {
         val fg = AnsiFg.red

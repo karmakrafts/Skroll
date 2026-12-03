@@ -25,8 +25,11 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * A fake appender which allows defining name, pattern and formatter,
- * for use when no real appender is available when invoking [Formatter].
+ * Discarding appender that supplies configurable metadata when invoking a [Formatter] without a real destination.
+ *
+ * @param name Optional destination identifier.
+ * @param pattern Pattern visible to the formatter, defaulting to the message placeholder.
+ * @param formatter Formatter metadata, captured from [Formatter.default] unless supplied.
  */
 class FakeAppender( // @formatter:off
     override val name: String? = null,

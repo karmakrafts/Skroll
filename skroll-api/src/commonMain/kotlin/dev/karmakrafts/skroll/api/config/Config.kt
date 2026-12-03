@@ -24,15 +24,17 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.sanitization.SanitizationMode
 
 /**
- * The immutable configuration of a given [Logger] instance.
- * Mainly used for storing references to all appenders used by the logger.
+ * Logger configuration values assembled with the [Config] builder function.
  *
- * @property initialLevel The initial log level.
- * @property initialEnableState The initial enabled state.
- * @property appenders The list of appenders.
- * @property overrides A list of per-instance Logger overrides.
- * @property sanitizationMode How any type of secret in log messages should be treated.
- * @property levelColors A map of ANSI sequences used to color each different log level.
+ * Properties are read-only, but referenced appenders and collection implementations are not
+ * deeply frozen. Initial state is distinct from a logger's subsequently mutable state.
+ *
+ * @property initialLevel Starting severity threshold for a logger.
+ * @property initialEnableState Starting enabled state for a logger.
+ * @property appenders Ordered output destinations.
+ * @property overrides Conditional level and enable-state adjustments for the logging implementation.
+ * @property sanitizationMode Policy used by the message DSL's explicit secret helper.
+ * @property levelColors ANSI sequences associated with each severity.
  */
 @ConsistentCopyVisibility
 data class Config internal constructor( // @formatter:off

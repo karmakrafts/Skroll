@@ -18,6 +18,7 @@
 
 package dev.karmakrafts.skroll.api
 
+/** Requires opt-in to logging APIs whose signatures or behavior may change without compatibility guarantees. */
 @RequiresOptIn(message = "The API you are trying to use is experimental and may change at any time")
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.CONSTRUCTOR)

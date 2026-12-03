@@ -20,34 +20,27 @@ package dev.karmakrafts.skroll.api.marker
 
 import dev.karmakrafts.skroll.api.backend.Backend
 
-/**
- * Represents a log marker to tag messages with to allow
- * operations like filtering of the messages.
- */
+/** Named event tag with mutable enablement, used by backends, filters, and formatters. */
 interface Marker {
-    /**
-     * The internal key the marker is referenced by in cache.
-     */
+    /** Lookup identifier used by backend implementations that cache markers. */
     val key: String
 
-    /**
-     * The name of the marker that is printed when {{marker}} is used.
-     */
+    /** Display name available to formatters; it may differ from the lookup key. */
     val name: String
 
     /**
-     * When true means that all messages with this marker will be logged.
+     * Whether events carrying this marker are eligible for logging; other logger and destination filters still apply.
      */
     var isEnabled: Boolean
 }
 
 /**
- * Creates a default log marker which is enabled by default.
+ * Obtains a marker from the currently selected [Backend]; identity reuse is backend-defined.
  *
- * @param key The key the marker is identified by.
- * @param name The name of the marker that is actually printed when {{marker}} is used.
- * @param isEnabled When true means that all messages with this marker will be logged.
- * @return A new log marker instance with the given key, name and state.
+ * @param key Lookup identifier for the marker.
+ * @param name Display name, defaulting to [key].
+ * @param isEnabled Requested initial enablement, `true` by default.
+ * @return The backend-provided marker.
  */
 @Suppress("NOTHING_TO_INLINE")
 inline fun Marker( // @formatter:off

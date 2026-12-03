@@ -30,10 +30,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * A no-operation implementation of the [Backend] interface.
- * This implementation doesn't perform any actual logging operations and is useful
- * for situations where logging should be completely disabled or as a default
- * implementation when no other backend is configured.
+ * Initial backend that supplies shared no-op loggers and markers without configuring output.
+ *
+ * Defaults are WARN severity, identity formatting, and a dark console theme. Configuration and
+ * context setters, scope-provider changes, and shutdown hooks are ignored; logger creation does
+ * not evaluate the supplied context specification.
  */
 object NoopBackend : Backend {
     override val name: String = "NOOP"

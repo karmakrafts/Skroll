@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.api.ansi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Checks text-attribute codes and their SGR encoding with colors. */
 class AnsiModTest {
+    /** Checks the decimal representation of all predefined text-attribute codes. */
     @Test
     fun `toString returns numeric value as string`() {
         assertEquals("0", AnsiMod.default.toString())
@@ -34,6 +36,7 @@ class AnsiModTest {
         assertEquals("7", AnsiMod.invert.toString())
     }
 
+    /** Checks the combined SGR encoding of bold and a red foreground. */
     @Test
     fun `invoke with AnsiFg returns correct AnsiSequence`() {
         val mod = AnsiMod.bold
@@ -45,6 +48,7 @@ class AnsiModTest {
         assertEquals(expected, sequence.toString())
     }
 
+    /** Checks the combined SGR encoding of italic and a blue background. */
     @Test
     fun `invoke with AnsiBg returns correct AnsiSequence`() {
         val mod = AnsiMod.italic
@@ -56,6 +60,7 @@ class AnsiModTest {
         assertEquals(expected, sequence.toString())
     }
 
+    /** Checks the expected numeric codes for reset, intensity, italic, underline, blink, and inversion constants. */
     @Test
     fun `predefined constants have expected values`() {
         assertEquals("0", AnsiMod.default.toString())

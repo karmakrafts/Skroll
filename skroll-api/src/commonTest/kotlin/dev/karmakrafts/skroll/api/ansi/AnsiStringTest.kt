@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.api.ansi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Checks raw text composition, character delegation, and supported escape-sequence removal. */
 class AnsiStringTest {
+    /** Checks removal of a color sequence and reset while preserving surrounding text. */
     @Test
     fun `cleanString removes ANSI sequences`() {
         val boldRed = "${AnsiSequence.ESC}[1;31m"
@@ -30,6 +32,7 @@ class AnsiStringTest {
         assertEquals("Hello World", s.cleanString())
     }
 
+    /** Checks concatenation with plain text and equality of the resulting ANSI wrapper. */
     @Test
     fun `plus operator appends string`() {
         val s = "Hello".toAnsi() + " World"
@@ -37,6 +40,7 @@ class AnsiStringTest {
         assertEquals(AnsiString("Hello World"), s)
     }
 
+    /** Checks concatenation of the raw contents of two ANSI wrappers. */
     @Test
     fun `plus operator appends AnsiString`() {
         val s1 = "Hello".toAnsi()
@@ -45,6 +49,7 @@ class AnsiStringTest {
         assertEquals("Hello World", result.toString())
     }
 
+    /** Checks that styling prepends a sequence without modifying the text. */
     @Test
     fun `with operator prefixes with AnsiSequence`() {
         val seq = AnsiFg.red on AnsiBg.black
@@ -52,18 +57,21 @@ class AnsiStringTest {
         assertEquals("${seq}Hello", s.toString())
     }
 
+    /** Checks placement of the reset sequence after the text. */
     @Test
     fun `reset appends reset sequence`() {
         val s = "Hello".toAnsi().reset()
         assertEquals("Hello${AnsiSequence.reset}", s.toString())
     }
 
+    /** Checks that wrapping plain text preserves its raw representation. */
     @Test
     fun `toAnsi converts String to AnsiString`() {
         val s = "test".toAnsi()
         assertEquals("test", s.toString())
     }
 
+    /** Checks delegated length, indexing, and subsequence operations on plain text. */
     @Test
     fun `CharSequence implementation works`() {
         val s = "Hello".toAnsi()
@@ -72,6 +80,7 @@ class AnsiStringTest {
         assertEquals("ell", s.subSequence(1, 4).toString())
     }
 
+    /** Checks removal of supported cursor/control endings and a multi-attribute SGR sequence. */
     @Test
     fun `cleanString handles complex sequences`() {
         // Test with different endings: [ABCDEFGHIJKLm]

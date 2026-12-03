@@ -36,14 +36,20 @@ internal val currentBackend: AtomicReference<Backend> = AtomicReference(NoopBack
 internal val isSetOnce: AtomicBoolean = AtomicBoolean(false)
 
 /**
- * Interface representing a logging backend implementation.
- * The backend is responsible for creating loggers, markers,
- * as well as providing default configuration for the logging system.
+ * Implementation boundary of the platform-independent logging facade.
+ *
+ * Backends provide logger and marker creation, defaults, and runtime integration. The companion
+ * delegates to the selected implementation, initially [NoopBackend]; this API does not install
+ * an implementation itself. Implementations are supplied separately, for example by `skroll-core`.
+ * Logger caching, environment lookup, and shutdown support are backend-specific.
  */
 interface Backend {
+    /** Process-wide facade delegating each backend operation to the currently selected implementation. */
     companion object : Backend {
         /**
-         * Set the backend implementation used for logging.
+         * Replaces the selected implementation with [backend].
+         *
+         * Repeated replacement is currently allowed. Existing logger and marker references are not rewritten.
          */
         fun set(backend: Backend) {
             // TODO: This should enforce being final, but this doesn't work on iOS right now due to a CAS bug..
@@ -51,6 +57,16 @@ interface Backend {
         }
 
         // @formatter:off
+        /**
+         * Installs [backend] and runs [block] on it only for the first successful call since [reset].
+         *
+         * Later calls return without installing a backend or invoking the block. The one-time flag is
+         * not cleared if the block throws; ordinary [set] calls do not use this flag. Intended for tests.
+         *
+         * @param B Type of backend available as the block receiver.
+         * @param backend Implementation to select on the first call.
+         * @param block Initialization performed after selecting the backend.
+         */
         @Deprecated("Use set() directly as it has the same behaviour", replaceWith = ReplaceWith("set()"))
         @TestOnly
         inline fun <B : Backend> setOnce(backend: B, block: B.() -> Unit = {}) {
@@ -60,6 +76,7 @@ interface Backend {
         }
         // @formatter:on
 
+        /** Restores [NoopBackend] and clears the [setOnce] guard for tests. Existing objects are unaffected. */
         @TestOnly
         fun reset() {
             isSetOnce.store(false)
@@ -102,84 +119,54 @@ interface Backend {
         }
     }
 
-    /**
-     * The name of this logging backend implementation.
-     */
+    /** Human-readable identifier of this backend implementation. */
     val name: String
 
-    /**
-     * The default log level used by this backend when not explicitly specified.
-     * This is used as the initial level for new loggers.
-     */
+    /** Backend-provided initial severity threshold, also exposed by [Level.default]. */
     val defaultLevel: Level
 
-    /**
-     * The global override log level as provided by the environment
-     * through program arguments and environment variables.
-     */
+    /** Optional backend-wide severity override; how it is obtained and applied is implementation-specific. */
     val overrideLevel: Level?
 
-    /**
-     * The default log formatter used by this backend when not explicitly specified.
-     * This is used for formatting log messages in appenders.
-     */
+    /** Backend-provided formatter exposed by [Formatter.default]. */
     val defaultFormatter: Formatter
 
-    /**
-     * The default logger configuration specification used by this backend.
-     * This is used when creating new loggers without an explicit configuration.
-     */
+    /** Default configuration builder specification used by this backend when creating loggers. */
     var configSpec: ConfigSpec
 
-    /**
-     * The default context specification applied to every logger created
-     * through this backend.
-     * The individual context specification of the [Logger] call is combined
-     * with this spec to create the actual context of the new logger.
-     */
+    /** Default context specification to combine with the per-call specification when creating loggers. */
     var contextSpec: ContextSpec
 
-    /**
-     * The coroutine scope used by the backend for asynchronous operations.
-     */
+    /** Scope supplied by this backend for its asynchronous logging work. */
     val coroutineScope: CoroutineScope
 
-    /**
-     * The global console color scheme as guessed by the Lognity implementation.
-     * **Note that this might not be 100% accurate on all platforms!**
-     */
+    /** Backend-reported console theme used to choose level colors; terminal-theme detection may be approximate. */
     val consoleColorScheme: ConsoleColorScheme
 
     /**
-     * Sets the provider for the coroutine scope used by the backend.
-     *
-     * @param provider A function that returns a [CoroutineScope].
+     * Supplies [provider] as the backend's source of coroutine scopes. Evaluation and lifecycle are backend-specific.
      */
     fun setCoroutineScopeProvider(provider: () -> CoroutineScope)
 
-    /**
-     * Register the given shutdown hook to be invoked when the application terminates.
-     *
-     * @param hook The function to be invoked on shutdown.
-     */
+    /** Registers [hook] for application shutdown where the backend supports it; invocation is platform-dependent. */
     fun addShutdownHook(hook: () -> Unit)
 
     /**
-     * Creates a new log marker with the specified parameters.
+     * Obtains a marker from this implementation. Identity reuse and caching are backend-defined.
      *
-     * @param key The internal key the marker is referenced by in cache.
-     * @param name The name of the marker that is printed when {{marker}} is used.
-     * @param isEnabled When true, all messages with this marker will be logged.
-     * @return A new log marker instance.
+     * @param key Lookup identifier for the marker.
+     * @param name Display name available to formatters.
+     * @param isEnabled Requested initial marker state; enabled markers remain subject to other logging filters.
+     * @return The implementation's marker for these inputs.
      */
     fun createMarker(key: String, name: String, isEnabled: Boolean): Marker
 
     /**
-     * Creates a new logger with the specified name and context specification.
+     * Obtains a logger using this backend's configuration and context policies.
      *
-     * @param name The name of the logger, typically following a hierarchical naming convention.
-     * @param contextSpec The context specification for the logger.
-     * @return A new logger instance.
+     * @param name Requested logger name, or `null` for backend-defined naming.
+     * @param contextSpec Per-call context additions to combine with the backend defaults.
+     * @return A logger supplied by this implementation; allocation and caching are backend-defined.
      */
     fun createLogger(
         name: String? = null, contextSpec: ContextSpec = {}

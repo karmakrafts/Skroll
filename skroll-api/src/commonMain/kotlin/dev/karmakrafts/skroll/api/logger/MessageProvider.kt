@@ -19,13 +19,12 @@
 package dev.karmakrafts.skroll.api.logger
 
 /**
- * A closure which evaluates to any value used as the content of a log message.
- * Provides this [Logger] instance as a context parameter and uses
- * [MessageScope] as its receiver type.
+ * Deferred message computation with a [Logger] context parameter and [MessageScope] receiver.
+ *
+ * The result may be any nullable value; the consuming logging implementation determines
+ * when it is evaluated and how it is formatted.
  */
 typealias MessageProvider = context(Logger) MessageScope.() -> Any?
 
-/**
- * Convenience overload that automatically provides the [MessageScope] instance.
- */
+/** Evaluates this provider immediately with [logger] as its context and the shared [MessageScope] receiver. */
 operator fun MessageProvider.invoke(logger: Logger): Any? = this(logger, MessageScope)

@@ -18,12 +18,7 @@
 
 package dev.karmakrafts.skroll.api.config
 
-/**
- * DSL marker for the Lognity configuration DSL.
- *
- * This annotation prevents accidental access to members of outer receivers
- * within the configuration DSL.
- */
+/** Separates nested configuration DSL receivers so outer receivers must be accessed explicitly. */
 @DslMarker
 @Retention(AnnotationRetention.BINARY)
 annotation class ConfigDsl

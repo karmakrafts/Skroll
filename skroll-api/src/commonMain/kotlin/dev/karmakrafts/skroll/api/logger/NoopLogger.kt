@@ -24,11 +24,10 @@ import dev.karmakrafts.skroll.api.context.EmptyContext
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * A no-operation implementation of [Logger].
+ * Shared logger that discards submissions without evaluating their message providers.
  *
- * This logger intentionally suppresses all log output. It is useful when you want to
- * disable logging entirely (e.g., in tests, benchmarks, or minimal environments), or as a
- * safe default when no actual backend should be used.
+ * Its context is empty. Level starts at INFO and enablement at `false`; changing either property
+ * does not make it emit output. Configuration has no appenders, so the inherited flush does nothing.
  */
 object NoopLogger : Logger {
     override val config: Config = Config()

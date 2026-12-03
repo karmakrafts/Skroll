@@ -20,11 +20,7 @@ package dev.karmakrafts.skroll.api.marker
 
 
 /**
- * A no-op implementation of [Marker].
- *
- * This marker is used as a safe default when no concrete marker is provided.
- * It has an empty [key] and [name] and is always disabled ([isEnabled] is
- * always `false`). Appenders/formatters can treat it as “no marker”.
+ * Shared marker with empty key and display name that always reports disabled. Writes to its enabled state are ignored.
  */
 object NoopMarker : Marker {
     override val key: String = ""

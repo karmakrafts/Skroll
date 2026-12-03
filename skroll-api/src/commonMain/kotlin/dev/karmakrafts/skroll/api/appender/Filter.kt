@@ -22,23 +22,17 @@ import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
-/**
- * A functional interface which allows expressing a finely grained
- * message filter which can be applied on a per-appender basis.
- */
+/** Predicate for accepting or rejecting a log event at an appender. A `true` result accepts the event. */
 @Suppress("NOTHING_TO_INLINE")
 fun interface Filter {
+    /** Reusable acceptance predicates and factories for event-level, marker, and text matching. */
     companion object {
-        /**
-         * A filter which will always let all messages through.
-         */
+        /** Accepts every event, including unmarked events at any level. */
         val always: Filter = Filter { _, _, _, _ -> true }
 
         /**
-         * Creates a filter which lets through all messages at the specified level(s).
-         *
-         * @param levels The levels at which to pass messages.
-         * @return A new filter instance only allowing the given levels.
+         * Accepts events whose level equals one of [levels], not a severity threshold. An empty selection accepts
+         * nothing.
          */
         inline fun levels(vararg levels: Level): Filter = object : Filter {
             private val filteredLevels: Set<Level> = levels.toSet()
@@ -46,12 +40,7 @@ fun interface Filter {
                 level in filteredLevels
         }
 
-        /**
-         * Creates a filter which lets through all messages at any level except the specified ones.
-         *
-         * @param levels The levels at which to omit messages.
-         * @return A new filter instance allowing any level except the given ones.
-         */
+        /** Accepts all levels except [levels]. An empty exclusion accepts every level. */
         inline fun levelsExcept(vararg levels: Level): Filter = object : Filter {
             private val filteredLevels: Set<Level> = Level.entries.toSet() - levels.toSet()
             override fun invoke(logger: Logger, level: Level, message: String, marker: Marker?): Boolean =
@@ -59,10 +48,9 @@ fun interface Filter {
         }
 
         /**
-         * Creates a filter which lets through all messages with the given marker if enabled.
+         * Accepts events whose marker is equal to one of [markers].
          *
-         * @param markers The markers to pass messages for.
-         * @return A new filter instance allowing all messages with the given markers to pass.
+         * Unmarked events are rejected. This predicate does not inspect [Marker.isEnabled].
          */
         inline fun markers(vararg markers: Marker): Filter = object : Filter {
             private val filteredMarkers: Set<Marker> = markers.toSet()
@@ -70,50 +58,31 @@ fun interface Filter {
                 marker in filteredMarkers
         }
 
-        /**
-         * Creates a filter which lets through only messages containing the given substring.
-         *
-         * @param s The substring to look for in all messages-
-         * @return A new filter instance allowing all messages with the given substring to pass.
-         */
+        /** Accepts events whose message contains [s] using a case-sensitive substring search. */
         inline fun containsString(s: String): Filter = Filter { _, _, message, _ -> s in message }
     }
 
     /**
-     * Check if the given message should be passed to the appender this filter is associated with.
+     * Evaluates whether the supplied event is accepted.
      *
-     * @param logger The current logger instance.
-     * @param level The log level of the current message being logged.
-     * @param message The formatted message.
-     * @param marker The marker of the current message.
-     * @return True if the current message should be forwarded to the appender.
+     * @param logger Logger producing the event.
+     * @param level Event severity.
+     * @param message Message text presented by the logging pipeline.
+     * @param marker Event marker, if any.
+     * @return `true` to accept the event, or `false` to reject it.
      */
     operator fun invoke(logger: Logger, level: Level, message: String, marker: Marker?): Boolean
 
-    /**
-     * Combines this filter with another filter using a logical AND operation.
-     *
-     * @param other The other filter to combine with.
-     * @return A new filter which only lets messages through if both filters allow it.
-     */
+    /** Accepts only when this predicate and [other] accept; [other] is evaluated only if this predicate accepts. */
     infix fun and(other: Filter): Filter = Filter { logger, level, message, marker ->
         this(logger, level, message, marker) && other(logger, level, message, marker)
     }
 
-    /**
-     * Combines this filter with another filter using a logical OR operation.
-     *
-     * @param other The other filter to combine with.
-     * @return A new filter which lets messages through if at least one of the filters allows it.
-     */
+    /** Accepts when either predicate accepts; [other] is evaluated only if this predicate rejects. */
     infix fun or(other: Filter): Filter = Filter { logger, level, message, marker ->
         this(logger, level, message, marker) || other(logger, level, message, marker)
     }
 
-    /**
-     * Negates the result of this filter.
-     *
-     * @return A new filter which lets messages through if this filter does not.
-     */
+    /** Returns a predicate that accepts precisely the events rejected by this predicate. */
     fun not(): Filter = Filter { logger, level, message, marker -> !this(logger, level, message, marker) }
 }

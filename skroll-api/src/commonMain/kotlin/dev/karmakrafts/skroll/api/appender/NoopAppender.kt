@@ -25,15 +25,9 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * A no-operation implementation of [Appender] that silently discards all log output.
+ * Shared discarding destination named `noop`, with an identity formatter and an empty pattern.
  *
- * This is useful when you want to disable logging entirely (for tests, benchmarks,
- * or embedded environments) or as a placeholder when no real output target is desired.
- *
- * Behavior summary:
- * - [formatter] is set to [Formatter.identity], i.e., it does not transform messages.
- * - [pattern] is an empty string because no formatting/output is performed.
- * - [append] performs no action and immediately returns.
+ * Both output entry points ignore their inputs; flushing uses the inherited no-op defaults.
  */
 object NoopAppender : Appender {
     override val name: String = "noop"

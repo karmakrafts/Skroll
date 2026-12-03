@@ -34,6 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
+/** Checks suspend derivation against a capturing backend and coroutine context metadata. */
 class SuspendLoggingTest {
     private class TestLogger(
         override val context: Context,
@@ -48,6 +49,9 @@ class SuspendLoggingTest {
 
     private var lastCreatedLoggerName: String? = null
 
+    /**
+     * Clears the captured name and installs a backend that constructs loggers from the supplied context specification.
+     */
     @BeforeTest
     fun setUp() {
         lastCreatedLoggerName = null
@@ -60,6 +64,7 @@ class SuspendLoggingTest {
         })
     }
 
+    /** Checks insertion of the active coroutine name into the derived logger's metadata. */
     @Test
     fun `deriveSuspend propagates CoroutineName from coroutine context`() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })
@@ -75,6 +80,9 @@ class SuspendLoggingTest {
         }
     }
 
+    /**
+     * Checks that derived metadata matches the coroutine name actually supplied by the test runtime, including absence.
+     */
     @Test
     fun `deriveSuspend does not set CoroutineName if not present in context`() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })
@@ -87,6 +95,7 @@ class SuspendLoggingTest {
         assertEquals(currentName, derived.context[Logger.CoroutineName]?.name)
     }
 
+    /** Checks that derivation passes the source logger's name to the backend factory. */
     @Test
     fun `deriveSuspend propagates logger name`() = runTest {
         val logger = TestLogger(Context { value(Name("my-logger")) })
@@ -98,6 +107,7 @@ class SuspendLoggingTest {
         assertEquals("my-logger", lastCreatedLoggerName)
     }
 
+    /** Checks replacement of an old coroutine name while retaining the source logger name. */
     @Test
     fun `deriveSuspend merges existing context`() = runTest {
         val logger = TestLogger(Context {
@@ -115,6 +125,7 @@ class SuspendLoggingTest {
         }
     }
 
+    /** Checks that the final context specification can replace copied logger-name metadata. */
     @Test
     fun `deriveSuspend applies contextSpec`() = runTest {
         val logger = TestLogger(Context { value(Name("original")) })

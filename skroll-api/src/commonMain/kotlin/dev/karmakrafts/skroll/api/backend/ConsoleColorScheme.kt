@@ -18,10 +18,10 @@
 
 package dev.karmakrafts.skroll.api.backend
 
-/**
- * Defines all possible console color schemes commonly supported.
- */
+/** Console background theme reported by a backend for choosing readable level colors. */
 enum class ConsoleColorScheme {
+    /** Dark-background console theme, using the brighter default level palette. */
     DARK,
+    /** Light-background console theme, using the standard default level palette. */
     LIGHT
 }

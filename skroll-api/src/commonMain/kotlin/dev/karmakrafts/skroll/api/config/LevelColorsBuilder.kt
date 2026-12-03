@@ -24,7 +24,8 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 /**
- * A builder class for creating [LevelColors] using a DSL.
+ * Palette DSL receiver prepopulated from [LevelColors.optimal] when created. Later assignments replace mappings by
+ * level.
  */
 @ConfigDsl
 class LevelColorsBuilder @PublishedApi internal constructor() {
@@ -34,79 +35,42 @@ class LevelColorsBuilder @PublishedApi internal constructor() {
         setFrom(LevelColors.optimal()) // Default to current optimal colors
     }
 
-    /**
-     * Copies all level-color mappings from the given [colors] into this builder.
-     *
-     * @param colors the [LevelColors] to copy mappings from.
-     */
+    /** Overlays all mappings in [colors] without removing mappings absent from that palette. */
     fun setFrom(colors: LevelColors) {
         this.colors += colors.colors
     }
 
-    /**
-     * Copies all level-color mappings from the given [colors] map into this builder.
-     *
-     * @param colors the map of [Level] to [AnsiSequence] to copy mappings from.
-     */
+    /** Overlays the supplied [colors] map without clearing existing level mappings. */
     fun setFrom(colors: Map<Level, AnsiSequence>) {
         this.colors += colors
     }
 
-    /**
-     * Sets the [color] for the specified [level].
-     *
-     * @param level the log level.
-     * @param color the ANSI sequence to use for the level.
-     */
+    /** Assigns [color] to [level], replacing that level's previous sequence. */
     fun color(level: Level, color: AnsiSequence) {
         colors[level] = color
     }
 
-    /**
-     * Sets the color for the [Level.TRACE] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.TRACE]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun trace(color: AnsiSequence) = color(Level.TRACE, color)
 
-    /**
-     * Sets the color for the [Level.DEBUG] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.DEBUG]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun debug(color: AnsiSequence) = color(Level.DEBUG, color)
 
-    /**
-     * Sets the color for the [Level.INFO] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.INFO]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun info(color: AnsiSequence) = color(Level.INFO, color)
 
-    /**
-     * Sets the color for the [Level.WARN] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.WARN]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun warn(color: AnsiSequence) = color(Level.WARN, color)
 
-    /**
-     * Sets the color for the [Level.ERROR] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.ERROR]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun error(color: AnsiSequence) = color(Level.ERROR, color)
 
-    /**
-     * Sets the color for the [Level.FATAL] level.
-     *
-     * @param color the ANSI sequence to use.
-     */
+    /** Uses [color] as the ANSI sequence for [Level.FATAL]. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun fatal(color: AnsiSequence) = color(Level.FATAL, color)
 
@@ -114,17 +78,10 @@ class LevelColorsBuilder @PublishedApi internal constructor() {
     internal fun build(): LevelColors = LevelColors(colors)
 }
 
-/**
- * Type alias for a [LevelColorsBuilder] specification.
- */
+/** Palette-building action executed with a [LevelColorsBuilder] receiver. */
 typealias LevelColorsSpec = LevelColorsBuilder.() -> Unit
 
-/**
- * Creates [LevelColors] using the provided [spec].
- *
- * @param spec the builder specification.
- * @return the created [LevelColors].
- */
+/** Runs [spec] exactly once on an optimal-default palette builder and returns the resulting mappings. */
 inline fun LevelColors(spec: LevelColorsSpec): LevelColors {
     contract {
         callsInPlace(spec, InvocationKind.EXACTLY_ONCE)

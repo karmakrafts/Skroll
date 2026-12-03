@@ -22,7 +22,9 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** Checks the deprecated one-time backend installation guard. */
 class BackendTest {
+    /** Checks that resetting permits one initialization block and a second installation skips its block. */
     @Suppress("DEPRECATION")
     @Test
     fun `setOnce returns after first call`() {

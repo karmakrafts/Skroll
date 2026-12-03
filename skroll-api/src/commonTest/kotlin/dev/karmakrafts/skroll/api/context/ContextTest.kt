@@ -26,6 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/** Checks typed context lookup, builder insertion, and right-hand replacement when combining contexts. */
 class ContextTest {
     private object TestKey1 : Key<TestElement1>
 
@@ -39,16 +40,19 @@ class ContextTest {
         override val key: Key<*> = TestKey2
     }
 
+    /** Checks that the empty context exposes no metadata mappings. */
     @Test
     fun `EmptyContext elements is empty`() {
         assertTrue(EmptyContext.elements.isEmpty())
     }
 
+    /** Checks that typed lookup in the empty context returns no element. */
     @Test
     fun `EmptyContext get returns null`() {
         assertNull(EmptyContext[TestKey1])
     }
 
+    /** Checks that the empty context returns the right operand by identity. */
     @Test
     fun `EmptyContext plus returns other context`() {
         val element = TestElement1()
@@ -58,6 +62,7 @@ class ContextTest {
         assertSame(otherContext, EmptyContext + otherContext)
     }
 
+    /** Checks storage and typed retrieval of two differently keyed elements. */
     @Test
     fun `Context builder creates context with elements`() {
         val e1 = TestElement1()
@@ -72,6 +77,7 @@ class ContextTest {
         assertEquals(e2, context[TestKey2])
     }
 
+    /** Checks insertion of an existing context's element through the builder copy operation. */
     @Test
     fun `Context builder valuesFrom copies all elements from other context`() {
         val e1 = TestElement1()
@@ -83,6 +89,7 @@ class ContextTest {
         assertEquals(e1, context[TestKey1])
     }
 
+    /** Checks metadata insertion through the builder's map overload. */
     @Test
     fun `Context builder values call with Map adds elements`() {
         val e1 = TestElement1()
@@ -93,6 +100,7 @@ class ContextTest {
         assertEquals(e1, context[TestKey1])
     }
 
+    /** Checks metadata insertion through the builder's iterable overload. */
     @Test
     fun `Context builder values call with Iterable adds elements`() {
         val e1 = TestElement1()
@@ -103,6 +111,7 @@ class ContextTest {
         assertEquals(e1, context[TestKey1])
     }
 
+    /** Checks map insertion through the context builder's assignment operator. */
     @Test
     fun `Context builder plusAssign with map adds elements`() {
         val e1 = TestElement1()
@@ -113,6 +122,7 @@ class ContextTest {
         assertEquals(e1, context[TestKey1])
     }
 
+    /** Checks iterable insertion through the context builder's assignment operator. */
     @Test
     fun `Context builder plusAssign with iterable adds elements`() {
         val e1 = TestElement1()
@@ -123,6 +133,7 @@ class ContextTest {
         assertEquals(e1, context[TestKey1])
     }
 
+    /** Checks that a nonempty context returns no element for an unrelated key. */
     @Test
     fun `Context get returns null for missing key`() {
         val context = Context {
@@ -131,6 +142,7 @@ class ContextTest {
         assertNull(context[TestKey2])
     }
 
+    /** Checks preservation of distinct keys when combining two contexts. */
     @Test
     fun `Context plus merges elements from both contexts`() {
         val e1 = TestElement1()
@@ -146,6 +158,7 @@ class ContextTest {
         assertEquals(e2, combined[TestKey2])
     }
 
+    /** Checks that a right-hand element replaces a different element under the same key. */
     @Test
     fun `Context plus overwrites elements with same key from right side`() {
         val e1a = TestElement1()
@@ -160,6 +173,7 @@ class ContextTest {
         assertEquals(e1b, combined[TestKey1])
     }
 
+    /** Checks that adding empty metadata on the right preserves the existing mappings. */
     @Test
     fun `Context plus with EmptyContext returns equal elements`() {
         val e1 = TestElement1()
@@ -170,6 +184,7 @@ class ContextTest {
         assertEquals(ctx1.elements, combined.elements)
     }
 
+    /** Checks that combining contexts containing the same keyed element leaves a single mapping. */
     @Test
     fun `Context plus with same elements de-duplicates`() {
         val e1 = TestElement1()

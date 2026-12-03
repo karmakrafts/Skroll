@@ -25,65 +25,54 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * Interface representing a log appender, which is responsible for outputting log messages
- * to a specific destination (e.g., console, file, network, etc.).
+ * Destination contract for log output, with formatting metadata and an acceptance filter.
  *
- * Appenders receive formatted log messages and write them to their respective output targets.
- * Each appender has a formatter that controls how messages are formatted before being appended,
- * and typically works with a filter to determine which messages should be processed.
+ * The facade defines no I/O pipeline: the backend and appender implementation determine how
+ * formatting, filtering, buffering, and output are performed.
  */
 interface Appender {
-    /**
-     * The internal name of this appender.
-     * This is the name used when referencing appenders in the JSON configuration.
-     */
+    /** Optional identifier for referencing this destination; configuration builders reject duplicate non-null names. */
     val name: String?
 
-    /**
-     * The formatter used by this appender to transform log messages according to a pattern.
-     * The formatter applies the pattern to the raw message content before it is appended.
-     */
+    /** Formatter associated with this destination for turning message content and event metadata into text. */
     val formatter: Formatter
 
-    /**
-     * The formatting pattern string used by this appender.
-     * This pattern defines how log messages will be structured when output to the destination.
-     * The pattern is processed by the formatter to produce the final formatted message.
-     */
+    /** Formatting pattern exposed to [formatter]; supported syntax is formatter-specific. */
     val pattern: String
 
-    /**
-     * The filter applied to all messages passed into this appender instance.
-     * This should drop any unwanted messages from actually being written by this appender.
-     */
+    /** Acceptance predicate for this destination; the default accepts every message. */
     val filter: Filter get() = Filter.always
 
     /**
-     * Appends a log message to the appender's destination.
+     * Writes a log event to this destination according to the implementation's output policy.
      *
-     * @param logger The logger instance that generated this log message.
-     * @param level The log level of the message.
-     * @param message The formatted message content to be appended.
-     * @param marker An optional marker that can be used for additional filtering or processing.
+     * @param logger Source logger and its configuration and context.
+     * @param level Severity of the event.
+     * @param message Message text supplied by the logging pipeline.
+     * @param marker Event marker, or `null` for an unmarked event.
      */
     fun append(logger: Logger, level: Level, message: String, marker: Marker?)
 
     /**
-     * Same as [append], but allows suspending the calling coroutine when the underlying
-     * IO would usually block.
+     * Suspending output entry point for the same event data as [append].
+     *
+     * Implementations may suspend for I/O; this contract does not automatically delegate to [append].
+     *
+     * @param logger Source logger and its configuration and context.
+     * @param level Severity of the event.
+     * @param message Message text supplied by the logging pipeline.
+     * @param marker Event marker, or `null` for an unmarked event.
      */
     @ExperimentalLoggingApi
     suspend fun appendSuspend(logger: Logger, level: Level, message: String, marker: Marker?)
 
-    /**
-     * Allows flushing the underlying IO of this appender implementation if present.
-     * Will be invoked when calling [Logger.flush].
-     */
+    /** Requests that buffered output be flushed. The default does nothing; [Logger.flush] invokes this method. */
     fun flush() = Unit
 
     /**
-     * Same as [flush], but allows suspending the calling coroutines when the underlying
-     * IO would usually block.
+     * Suspending flush hook for implementations with asynchronous I/O.
+     *
+     * The default does nothing and does not call [flush].
      */
     @ExperimentalLoggingApi
     suspend fun flushSuspend() = Unit

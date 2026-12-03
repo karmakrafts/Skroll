@@ -20,28 +20,18 @@ package dev.karmakrafts.skroll.api.config
 
 import dev.karmakrafts.skroll.api.logger.Level
 
-/**
- * DSL builder for creating [Override] instances.
- */
+/** DSL receiver for an [Override], initially with a never-matching condition and no state adjustments. */
 @ConfigDsl
 class OverrideBuilder @PublishedApi internal constructor() {
     private var condition: OverrideCondition = OverrideCondition.never
 
-    /**
-     * The log level to set if the condition is met, or null to keep the original level.
-     */
+    /** Severity threshold to use when the condition matches, or `null` to leave it unchanged. */
     var level: Level? = null
 
-    /**
-     * The enable state to set if the condition is met, or null to keep the original state.
-     */
+    /** Enabled state to use when the condition matches, or `null` to leave it unchanged. */
     var enableState: Boolean? = null
 
-    /**
-     * Sets the condition that must be met for this override to be applied.
-     *
-     * @param condition the condition to check.
-     */
+    /** Replaces the matching predicate with [condition]; repeated calls do not combine conditions. */
     fun applyWhen(condition: OverrideCondition) {
         this.condition = condition
     }
@@ -54,7 +44,5 @@ class OverrideBuilder @PublishedApi internal constructor() {
     ) // @formatter:on
 }
 
-/**
- * Type alias for a function that configures an [OverrideBuilder].
- */
+/** Override-building action executed with an [OverrideBuilder] receiver. */
 typealias OverrideSpec = OverrideBuilder.() -> Unit

@@ -22,24 +22,21 @@ import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
-/**
- * Functional interface for defining conditions for log config overrides.
- */
+/** Event predicate used to decide whether a configuration override applies, without inspecting message text. */
 fun interface OverrideCondition {
+    /** Default predicates for conditional configuration adjustments. */
     companion object {
-        /**
-         * A condition that is never met.
-         */
+        /** Rejects every event, preventing the associated override from applying. */
         val never: OverrideCondition = { _, _, _ -> false }
     }
 
     /**
-     * Determines whether the condition is met for the given [logger] and [marker].
+     * Checks whether an override applies to this event.
      *
-     * @param logger the logger to check.
-     * @param level The level of the message being logged.
-     * @param marker the marker to check.
-     * @return true if the condition is met, false otherwise.
+     * @param logger Logger processing the event.
+     * @param level Severity of the event being considered.
+     * @param marker Event marker, or `null` if unmarked.
+     * @return `true` when the associated adjustments should apply.
      */
     operator fun invoke(logger: Logger, level: Level, marker: Marker?): Boolean
 }

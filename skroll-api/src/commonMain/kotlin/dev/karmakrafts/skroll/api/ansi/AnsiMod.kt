@@ -20,50 +20,36 @@ package dev.karmakrafts.skroll.api.ansi
 
 import kotlin.jvm.JvmInline
 
-/**
- * Text style modifier for ANSI sequences (e.g., bold, italic, underline).
- *
- * Use [invoke] with an [AnsiFg] or [AnsiBg] to build an [AnsiSequence].
- */
+/** An ANSI SGR text attribute used with a foreground or background color. */
 @JvmInline
 value class AnsiMod @PublishedApi internal constructor(@PublishedApi internal val value: Int) {
+    /** SGR reset and text attributes; terminal support for individual attributes varies. */
     companion object { // @formatter:off
-        /** Default style/reset (code 0). */
+        /** Resets text attributes and colors with SGR code `0`. */
         val default: AnsiMod    = AnsiMod(0)
-        /** Bold text (code 1). */
+        /** Requests bold or increased intensity with SGR code `1`. */
         val bold: AnsiMod       = AnsiMod(1)
-        /** Faint text (code 2). */
+        /** Requests decreased intensity with SGR code `2`. */
         val faint: AnsiMod      = AnsiMod(2)
-        /** Italic text (code 3). */
+        /** Requests italic text with SGR code `3`. */
         val italic: AnsiMod     = AnsiMod(3)
-        /** Underlined text (code 4). */
+        /** Requests underlined text with SGR code `4`. */
         val underline: AnsiMod  = AnsiMod(4)
-        /** Slow blink (code 5). */
+        /** Requests slowly blinking text with SGR code `5`. */
         val slowBlink: AnsiMod  = AnsiMod(5)
-        /** Rapid blink (code 6). */
+        /** Requests rapidly blinking text with SGR code `6`. */
         val rapidBlink: AnsiMod = AnsiMod(6)
-        /** Inverted colors (code 7). */
+        /** Requests exchanged foreground and background colors with SGR code `7`. */
         val invert: AnsiMod     = AnsiMod(7)
     } // @formatter:on
 
-    /**
-     * Build an [AnsiSequence] that applies this text modifier with a foreground color.
-     *
-     * @param color foreground color to apply alongside this modifier
-     * @return an ANSI sequence for modifier + foreground
-     */
+    /** Encodes this attribute and the foreground [color] as one SGR escape sequence. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun invoke(color: AnsiFg): AnsiSequence = AnsiSequence("${AnsiSequence.ESC}[$value;${color}m")
 
-    /**
-     * Build an [AnsiSequence] that applies this text modifier with a background color.
-     *
-     * @param color background color to apply alongside this modifier
-     * @return an ANSI sequence for modifier + background
-     */
+    /** Encodes this attribute and the background [color] as one SGR escape sequence. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun invoke(color: AnsiBg): AnsiSequence = AnsiSequence("${AnsiSequence.ESC}[$value;${color}m")
 
-    /** Returns the raw modifier code as a string. */
     override fun toString(): String = value.toString()
 }

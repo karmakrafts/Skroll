@@ -21,7 +21,9 @@ package dev.karmakrafts.skroll.api.ansi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Checks numeric encodings of all predefined ANSI background colors. */
 class AnsiBgTest {
+    /** Checks default, standard, and bright background codes as decimal strings. */
     @Test
     fun `toString returns numeric value as string`() {
         assertEquals("49", AnsiBg.default.toString())

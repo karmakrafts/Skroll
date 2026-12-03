@@ -29,6 +29,7 @@ import dev.karmakrafts.skroll.api.marker.Marker
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** Checks configured secret rendering, including null and empty-string inputs. */
 class SecretTest {
     private class TestLogger(override val config: Config) : Logger {
         override val context: Context = EmptyContext
@@ -39,6 +40,7 @@ class SecretTest {
         override fun flush() = Unit
     }
 
+    /** Checks that disabled sanitization returns the original secret text. */
     @Test
     fun testSecretDisabled() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.DISABLED))
@@ -50,6 +52,7 @@ class SecretTest {
         }
     }
 
+    /** Checks one asterisk per character for an eight-character secret. */
     @Test
     fun testSecretObfuscate() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.OBFUSCATE))
@@ -61,6 +64,7 @@ class SecretTest {
         }
     }
 
+    /** Checks fixed replacement with three asterisks for an eight-character secret. */
     @Test
     fun testSecretObfuscateFixed() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.OBFUSCATE_FIXED))
@@ -72,6 +76,7 @@ class SecretTest {
         }
     }
 
+    /** Checks that hiding a nonempty secret produces an empty string. */
     @Test
     fun testSecretHide() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.HIDE))
@@ -83,6 +88,7 @@ class SecretTest {
         }
     }
 
+    /** Checks that null is stringified before length-preserving obfuscation, producing four asterisks. */
     @Test
     fun testSecretWithNull() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.OBFUSCATE))
@@ -93,6 +99,7 @@ class SecretTest {
         }
     }
 
+    /** Checks that length-preserving obfuscation of an empty string stays empty. */
     @Test
     fun testSecretEmptyString() {
         val logger = TestLogger(Config(sanitizationMode = SanitizationMode.OBFUSCATE))

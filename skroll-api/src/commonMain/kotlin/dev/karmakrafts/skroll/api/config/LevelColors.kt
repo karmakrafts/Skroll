@@ -27,17 +27,16 @@ import dev.karmakrafts.skroll.api.logger.Level
 import kotlin.jvm.JvmInline
 
 /**
- * A mapping between log [Level]s and their corresponding [AnsiSequence] for console output.
+ * Read-only view of severity-to-ANSI mappings; missing levels produce an empty sequence.
  *
- * @property colors The underlying map of levels to ANSI sequences.
+ * @property colors Underlying mappings, retained without a defensive copy.
  */
 @JvmInline
 value class LevelColors @PublishedApi internal constructor(val colors: Map<Level, AnsiSequence>) {
+    /** Complete default palettes and selection based on the backend-reported console theme. */
     companion object {
         // @formatter:off
-        /**
-         * Predefined [LevelColors] optimized for light-themed consoles.
-         */
+        /** Light-console palette: standard purple, green, default, yellow, red, and bold red in severity order. */
         val light: LevelColors = LevelColors(
             Level.TRACE to (AnsiFg.purple on AnsiBg.default),
             Level.DEBUG to (AnsiFg.green on AnsiBg.default),
@@ -48,7 +47,7 @@ value class LevelColors @PublishedApi internal constructor(val colors: Map<Level
         )
 
         /**
-         * Predefined [LevelColors] optimized for dark-themed consoles.
+         * Dark-console palette: bright purple, bright green, default, bright yellow, bright red, and bold bright red.
          */
         val dark: LevelColors = LevelColors(
             Level.TRACE to (AnsiFg.hiPurple on AnsiBg.default),
@@ -60,11 +59,7 @@ value class LevelColors @PublishedApi internal constructor(val colors: Map<Level
         )
         // @formatter:on
 
-        /**
-         * Returns the [LevelColors] that matches the current console color scheme detected by [Backend.consoleColorScheme].
-         *
-         * @return the optimal [LevelColors] for the current environment.
-         */
+        /** Selects [dark] or [light] from the current [Backend.consoleColorScheme] on each call. */
         fun optimal(): LevelColors = when (Backend.consoleColorScheme) {
             ConsoleColorScheme.DARK -> dark
             ConsoleColorScheme.LIGHT -> light
@@ -73,21 +68,11 @@ value class LevelColors @PublishedApi internal constructor(val colors: Map<Level
 
     internal constructor(vararg pairs: Pair<Level, AnsiSequence>) : this(mapOf(*pairs))
 
-    /**
-     * Retrieves the [AnsiSequence] for the given [level].
-     *
-     * @param level the log level to get the color for.
-     * @return the [AnsiSequence] for the given [level], or an empty sequence if not found.
-     */
+    /** Returns the sequence mapped to [level], or an empty sequence when no mapping exists. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun get(level: Level): AnsiSequence = colors[level] ?: AnsiSequence("")
 
-    /**
-     * Overlay the given level colors on the colors in this instance.
-     *
-     * @param other The colors to overlay on top of the colors from this instance.
-     * @return A new colors instance with the combined colors of both instances.
-     */
+    /** Returns combined mappings with [other] taking precedence for levels present in both palettes. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun plus(other: LevelColors): LevelColors = LevelColors(colors + other.colors)
 }

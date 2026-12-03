@@ -18,12 +18,7 @@
 
 package dev.karmakrafts.skroll.api.context
 
-/**
- * DSL marker for the Lognity context DSL.
- *
- * This annotation prevents accidental access to members of outer receivers
- * within the configuration DSL.
- */
+/** Separates nested context DSL receivers so outer receivers must be accessed explicitly. */
 @DslMarker
 @Retention(AnnotationRetention.BINARY)
 annotation class ContextDsl

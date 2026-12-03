@@ -29,21 +29,16 @@ import dev.karmakrafts.skroll.api.logger.Logger.Name
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * An interface which provides functions to log to all appenders of
- * this instance.
+ * Logging facade exposing configuration, metadata, mutable state, and message submission.
+ *
+ * The backend supplies the implementation and is responsible for evaluating message providers,
+ * applying thresholds and overrides, and dispatching to appenders. Convenience severity methods
+ * delegate to [log] without evaluating the provider themselves.
  */
 interface Logger {
+    /** Access to the selected backend's default logger configuration specification. */
     companion object {
-        /**
-         * The default configuration specification used when creating new logger instances
-         * without explicitly providing a configuration.
-         *
-         * This property delegates to the current [Backend]'s defaultConfigSpec.
-         * Changing this value affects all subsequently created loggers that don't specify
-         * their own configuration.
-         *
-         * @see ConfigBuilder
-         */
+        /** Delegates reads and writes to [Backend.configSpec]; effects on logger creation depend on that backend. */
         var defaultConfig: ConfigBuilder.() -> Unit
             get() = Backend.configSpec
             set(value) {
@@ -51,208 +46,107 @@ interface Logger {
             }
     }
 
-    /** The name of any given [Logger] instance */
+    /**
+     * Logger-name metadata stored under its companion key.
+     *
+     * @property name Logger name carried in the context.
+     */
     data class Name(val name: String) : Element { // @formatter:off
+        /** Typed context key for [Name] metadata. */
         companion object Key : Context.Key<Name>
         override val key: Context.Key<*> = Key
     } // @formatter:on
 
-    /** The name of the coroutine this Logger was created/derived in */
+    /**
+     * Coroutine-name metadata, propagated by [deriveSuspend] when a coroutine name is available.
+     *
+     * @property name Coroutine name carried in the context; not a live lookup of the current coroutine.
+     */
     data class CoroutineName(val name: String) : Element { // @formatter:off
+        /** Typed context key for [CoroutineName] metadata. */
         companion object Key : Context.Key<CoroutineName>
         override val key: Context.Key<*> = Key
     } // @formatter:on
 
-    /** The default marker of all messages logged by a given [Logger] */
+    /**
+     * Metadata specifying a logger's default marker for backend implementations that honor it.
+     *
+     * @property marker Marker to use by default.
+     */
     data class DefaultMarker(val marker: Marker) : Element { // @formatter:off
+        /** Typed context key for [DefaultMarker] metadata. */
         companion object Key : Context.Key<DefaultMarker>
         override val key: Context.Key<*> = Key
     } // @formatter:on
 
-    /**
-     * The immutable configuration of this logger instance.
-     */
+    /** Configuration associated with this logger, including destinations and initial state. */
     val config: Config
 
-    /**
-     * The immutable context of this logger instance.
-     * Contains metadata as specified in the trailing closure of [Logger].
-     */
+    /** Structured metadata associated with this logger. */
     val context: Context
 
-    /**
-     * The current log level of this logger instance.
-     * This may be changed at any time from any thread.
-     */
+    /** Current severity threshold; backend overrides may adjust its effective value for an event. */
     var level: Level
 
-    /**
-     * If true, this logger will forward all messages to its appenders,
-     * otherwise all messages will be omitted for this logger instance.
-     */
+    /** Current logger enable state, subject to the backend's conditional override policy. */
     var isEnabled: Boolean
 
     /**
-     * Log a message at the given level to all appenders.
-     * If the given level is less than [Logger.level], the message will be omitted.
+     * Submits [message] at [level] without an explicit marker.
      *
-     * @param level The level at which to report the message.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
+     * The implementation decides acceptance using logger state and configuration, and whether to
+     * apply a default marker from the context. Providers can return any nullable message value.
      */
     fun log(level: Level, message: MessageProvider)
 
     /**
-     * Log a message at the given level to all appenders.
-     * If the given level is less than [Logger.level], the message will be omitted.
-     * Additionally, if the given marker is disabled, this message will be omitted as well.
+     * Submits [message] at [level] with the supplied nullable [marker].
      *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param level The level at which to report the message.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
+     * The implementation applies logger and marker enablement, level thresholds, overrides, and
+     * destination filters. A marker being enabled is not itself a guarantee that output is emitted.
      */
     fun log(marker: Marker?, level: Level, message: MessageProvider)
 
-    /**
-     * Log a message at the [Level.TRACE] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.TRACE, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.TRACE] without an explicit marker. */
     fun trace(message: MessageProvider) = log(Level.TRACE, message)
 
-    /**
-     * Log a message at the [Level.DEBUG] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.DEBUG, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.DEBUG] without an explicit marker. */
     fun debug(message: MessageProvider) = log(Level.DEBUG, message)
 
-    /**
-     * Log a message at the [Level.INFO] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.INFO, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.INFO] without an explicit marker. */
     fun info(message: MessageProvider) = log(Level.INFO, message)
 
-    /**
-     * Log a message at the [Level.WARN] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.WARN, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.WARN] without an explicit marker. */
     fun warn(message: MessageProvider) = log(Level.WARN, message)
 
-    /**
-     * Log a message at the [Level.ERROR] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.ERROR, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.ERROR] without an explicit marker. */
     fun error(message: MessageProvider) = log(Level.ERROR, message)
 
-    /**
-     * Log a message at the [Level.FATAL] level if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(Level.FATAL, message)
-     * ```
-     *
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.FATAL] without an explicit marker. */
     fun fatal(message: MessageProvider) = log(Level.FATAL, message)
 
-    /**
-     * Log a message at the [Level.TRACE] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.TRACE, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.TRACE] with the supplied nullable [marker]. */
     fun trace(marker: Marker?, message: MessageProvider) = log(marker, Level.TRACE, message)
 
-    /**
-     * Log a message at the [Level.DEBUG] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.DEBUG, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.DEBUG] with the supplied nullable [marker]. */
     fun debug(marker: Marker?, message: MessageProvider) = log(marker, Level.DEBUG, message)
 
-    /**
-     * Log a message at the [Level.INFO] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.INFO, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.INFO] with the supplied nullable [marker]. */
     fun info(marker: Marker?, message: MessageProvider) = log(marker, Level.INFO, message)
 
-    /**
-     * Log a message at the [Level.WARN] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.WARN, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.WARN] with the supplied nullable [marker]. */
     fun warn(marker: Marker?, message: MessageProvider) = log(marker, Level.WARN, message)
 
-    /**
-     * Log a message at the [Level.ERROR] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.ERROR, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.ERROR] with the supplied nullable [marker]. */
     fun error(marker: Marker?, message: MessageProvider) = log(marker, Level.ERROR, message)
 
-    /**
-     * Log a message at the [Level.FATAL] level with the given marker if enabled.
-     * Semantically equal to
-     * ```kotlin
-     * logger.log(marker, Level.FATAL, message)
-     * ```
-     *
-     * @param marker The marker with which to tag the logged message if not null.
-     * @param message An ANSI-string closure which returns any object whose [toString] function will be invoked.
-     */
+    /** Submits [message] through [log] at [Level.FATAL] with the supplied nullable [marker]. */
     fun fatal(marker: Marker?, message: MessageProvider) = log(marker, Level.FATAL, message)
 
     /**
-     * Flushes all underlying appenders of this logger instance.
-     * See [Appender.flush].
+     * Calls [Appender.flush] on each configured destination in order, even when this logger is disabled.
+     *
+     * Exceptions propagate immediately, so later destinations are not flushed if an earlier one throws.
      */
     fun flush() {
         for (appender in config.appenders) {
@@ -262,28 +156,25 @@ interface Logger {
 }
 
 /**
- * Creates a new [Logger] instance with the given name and context.
+ * Obtains a logger from the currently selected [Backend].
  *
- * @param name The name of the newly created logger instance.
- * @param contextSpec The [Context] applied to the newly created logger instance.
- * @return A new logger instance with the given name.
+ * @param name Requested name, or `null` for backend-defined naming.
+ * @param contextSpec Per-call metadata specification passed to the backend.
+ * @return The backend-provided logger; a fresh allocation is not guaranteed.
  */
 fun Logger(name: String? = null, contextSpec: ContextSpec = {}): Logger {
     return Backend.createLogger(name, contextSpec)
 }
 
 /**
- * Creates a new [Logger] that derives from this instance.
+ * Obtains a logger through the current backend using this logger's name and copied context mappings.
  *
- * The derived logger keeps the same name as this logger (if any) and starts with a copy
- * of this logger's Context. The provided contextSpec is then applied on top, allowing you
- * to add or override context values for the derived instance without mutating the original.
+ * Within the supplied builder, existing context is added first and [contextSpec] is applied last,
+ * so it can replace existing metadata by key. Configuration and mutable level or enable state
+ * are not copied: the current backend determines them. Context elements themselves are shared.
  *
- * Typical use-cases are scoping loggers with request/operation specific metadata while
- * preserving the base logger's configuration and name.
- *
- * @param contextSpec A Context builder that augments the copied context for the derived logger.
- * @return A new Logger sharing the same name and configuration, with an extended Context.
+ * @param contextSpec Additional or replacement metadata for the resulting logger.
+ * @return The logger returned by [Backend.createLogger].
  */
 inline fun Logger.derive(crossinline contextSpec: ContextSpec): Logger {
     val name = context[Name]?.name

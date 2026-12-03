@@ -21,27 +21,37 @@ package dev.karmakrafts.skroll.api.logger
 import dev.karmakrafts.skroll.api.backend.Backend
 
 /**
- * The log level designates the importance of a logged message in
- * ascending order.
+ * Message severities in ascending declaration order, from detailed tracing to fatal failures.
+ *
+ * @property symbol Emoji associated with the severity for use by formatters.
  */
 enum class Level( // @formatter:off
     val symbol: String
 ) { // @formatter:on
     // @formatter:off
+    /** Fine-grained diagnostic tracing; the lowest declared severity. */
     TRACE("\uD83D\uDD0E"),
+    /** Diagnostic information intended for debugging. */
     DEBUG("\uD83E\uDEB2"),
+    /** Informational events describing normal operation. */
     INFO ("\uD83D\uDCDC"),
+    /** Warnings about potentially problematic conditions. */
     WARN ("\u26A0\uFE0F"),
+    /** Errors indicating a failed operation or other failure. */
     ERROR("\uD83D\uDD25"),
+    /** Critical failures; the highest declared severity. Logging at this level does not itself terminate execution. */
     FATAL("\uD83D\uDC80");
     // @formatter:on
 
+    /** Backend default severity and case-insensitive lookup of declared level names. */
     companion object {
-        /**
-         * Retrieves the default log level as determined by the application.
-         */
+        /** Reads the selected [Backend.defaultLevel] each time it is accessed. */
         inline val default: Level get() = Backend.defaultLevel
 
+        /**
+         * Finds a level whose declared name equals [name], ignoring case; returns `null` for unknown or untrimmed
+         * names.
+         */
         fun byName(name: String): Level? = entries.find { level -> level.name.equals(name, true) }
     }
 }

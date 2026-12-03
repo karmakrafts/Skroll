@@ -21,12 +21,14 @@ package dev.karmakrafts.skroll.api.logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * Log a TRACE level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.TRACE] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.trace( // @formatter:off
     throwable: Throwable?,
@@ -37,12 +39,14 @@ inline fun Logger.trace( // @formatter:off
 }
 
 /**
- * Log a DEBUG level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.DEBUG] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.debug( // @formatter:off
     throwable: Throwable?,
@@ -53,12 +57,14 @@ inline fun Logger.debug( // @formatter:off
 }
 
 /**
- * Log an INFO level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.INFO] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.info( // @formatter:off
     throwable: Throwable?,
@@ -69,12 +75,14 @@ inline fun Logger.info( // @formatter:off
 }
 
 /**
- * Log a WARN level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.WARN] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.warn( // @formatter:off
     throwable: Throwable?,
@@ -85,12 +93,14 @@ inline fun Logger.warn( // @formatter:off
 }
 
 /**
- * Log an ERROR level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.ERROR] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.error( // @formatter:off
     throwable: Throwable?,
@@ -101,12 +111,14 @@ inline fun Logger.error( // @formatter:off
 }
 
 /**
- * Log a FATAL level message with an optional [throwable] stack trace appended.
+ * Submits a [Level.FATAL] message followed by `: ` and a stack trace through the marker overload.
  *
- * @receiver Logger instance used to emit the log entry.
- * @param throwable The exception whose stack trace will be appended. If `null`, a placeholder text is used.
- * @param marker Optional [Marker] that can be used by backends/filters to tag the log entry.
- * @param message Message builder executed in an [MessageScope]. The returned value is converted to `String`.
+ * The combined text is built inside the submitted provider, not before submission.
+ *
+ * @param throwable Exception rendered with [Throwable.stackTraceToString], or `null` to append `Stacktrace
+ *   unavailable`.
+ * @param marker Marker passed to the logger, `null` by default.
+ * @param message Provider whose result is interpolated before the stack trace.
  */
 inline fun Logger.fatal( // @formatter:off
     throwable: Throwable?,

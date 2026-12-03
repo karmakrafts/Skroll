@@ -18,6 +18,7 @@
 
 package dev.karmakrafts.skroll.api
 
+/** Marks implementation-facing logging APIs that are not stable contracts for application code. */
 @RequiresOptIn(message = "The API you are trying to use is internal and may change at any time")
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY, AnnotationTarget.FIELD)

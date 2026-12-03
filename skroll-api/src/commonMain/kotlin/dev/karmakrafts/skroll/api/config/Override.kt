@@ -21,11 +21,11 @@ package dev.karmakrafts.skroll.api.config
 import dev.karmakrafts.skroll.api.logger.Level
 
 /**
- * Represents a log configuration override.
+ * Conditional adjustments available to a logger implementation when processing an event.
  *
- * @property condition the condition that must be met for this override to be applied.
- * @property level the log level to use if the condition is met, or null to keep the original level.
- * @property enableState the enable state to use if the condition is met, or null to keep the original state.
+ * @property condition Predicate deciding whether these adjustments apply to an event.
+ * @property level Replacement severity threshold, or `null` to leave the threshold unchanged.
+ * @property enableState Replacement enabled state, or `null` to leave that state unchanged.
  */
 data class Override( // @formatter:off
     val condition: OverrideCondition,

@@ -26,35 +26,31 @@ import dev.karmakrafts.skroll.api.marker.Marker
 import kotlinx.datetime.LocalDateTime
 
 /**
- * A function which represents a transformation applied for a given template variable
- * in the log pattern.
+ * Transforms message content and event metadata into output text for an appender.
+ *
+ * A formatter may interpret the appender's pattern; this facade does not prescribe placeholder syntax.
  */
 @Suppress("NOTHING_TO_INLINE")
 fun interface Formatter {
+    /** Unformatted text conversion and access to the selected backend's formatter. */
     companion object {
-        /**
-         * A formatter that returns the input string unchanged.
-         * This identity formatter can be used as a base for building more complex formatters
-         * or when no formatting is desired.
-         */
+        /** Returns the content's string representation, ignoring the pattern and all event metadata. */
         val identity: Formatter = Formatter { _, _, _, content, _, _ -> content.toString() }
 
-        /**
-         * The default formatter provided by the current log backend.
-         */
+        /** Reads the current [Backend.defaultFormatter] on each access. */
         inline val default: Formatter get() = Backend.defaultFormatter
     }
 
     /**
-     * Transforms the given string and replaces all occurrences
-     * of the template variable associated with this format element.
+     * Renders one event using this formatter's rules.
      *
-     * @param logger The logger instance associated with this format element.
-     * @param appender The appender invoking this formatter
-     * @param level The level at which the message will be logged.
-     * @param content The raw content of the message.
-     * @param marker The log marker the message being formatted is tagged with.
-     * @return The transformed string or the original string if no template variable was replaced.
+     * @param logger Source logger, including configuration and context metadata.
+     * @param appender Destination supplying formatting metadata such as its pattern.
+     * @param level Severity of the event.
+     * @param content Message value to render.
+     * @param marker Event marker, or `null` if unmarked.
+     * @param timestamp Local date and time supplied by the logging pipeline.
+     * @return Text produced for the destination.
      */
     operator fun invoke( // @formatter:off
         logger: Logger,

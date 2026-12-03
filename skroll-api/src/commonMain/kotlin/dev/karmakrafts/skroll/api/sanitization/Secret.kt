@@ -22,19 +22,15 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.logger.MessageScope
 
 /**
- * Converts the given value into a string using [Any.toString]
- * and sanitizes the result, based on the [Logger] configuration.
+ * Renders [value] according to the contextual logger's configured sanitization mode.
  *
- * If [dev.karmakrafts.skroll.api.config.Config.sanitizationMode] is [SanitizationMode.DISABLED],
- * the value is taken as is and left unmodified.
- * When it is [SanitizationMode.OBFUSCATE] (which is the global default),
- * the value is converted into an obfuscated placeholder of the same length made of '*' asterisks.
- * If the mode is [SanitizationMode.HIDE], the value is omitted completely from the log output,
- * for information where even revealing the length is considered too sensitive.
+ * The value is always converted to a string first, even in fixed-obfuscation and hide modes;
+ * `null` becomes `null` text before sanitization. Length-preserving obfuscation counts string
+ * code units, fixed obfuscation returns `***`, hiding returns an empty string, and disabled
+ * sanitization returns the raw text. Only values explicitly passed here are protected.
  *
- * @param value The value to sanitize on demand if needed.
- * @return A sanitized version of the passed in value, depending
- *  on the current [Logger.config].
+ * @param value Value to stringify and sanitize within a message provider.
+ * @return The sanitized text selected by the logger's configuration.
  */
 context(logger: Logger, _: MessageScope)
 fun secret(value: Any?): String {

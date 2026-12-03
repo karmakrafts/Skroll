@@ -23,37 +23,27 @@ import dev.karmakrafts.skroll.api.context.Context.Key
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
-/**
- * Builder used to create a [Context] via a small DSL.
- */
+/** Metadata DSL receiver that starts empty and replaces existing elements whenever a key is assigned again. */
 @ContextDsl
 class ContextBuilder @PublishedApi internal constructor() {
     private val values: HashMap<Key<*>, Element> = HashMap()
 
-    /**
-     * Copies all elements from the given [context] into this builder.
-     *
-     * Elements are merged by their [Key].
-     */
+    /** Copies [context] mappings into this builder, replacing values for keys already present. */
     fun valuesFrom(context: Context) {
         values += context.elements
     }
 
     /**
-     * Adds multiple elements grouped by key.
+     * Overlays [values] using their map keys. Callers must keep each key consistent with its element and declared type.
      */
     fun values(values: Map<Key<*>, Element>) {
         this.values += values
     }
 
-    /**
-     * DSL alias for [values].
-     */
+    /** Overlays the supplied [values] map, replacing existing mappings with the same keys. */
     operator fun plusAssign(values: Map<Key<*>, Element>) = values(values)
 
-    /**
-     * Adds all given elements by their associated key.
-     */
+    /** Adds [values] in iteration order under each element's key; the last value for a repeated key wins. */
     fun values(values: Iterable<Element>) {
         for (value in values) {
             this += value
@@ -61,25 +51,24 @@ class ContextBuilder @PublishedApi internal constructor() {
     }
 
     /**
-     * DSL alias for [values].
+     * Adds the iterable [values] under their element keys in iteration order, replacing earlier values for repeated
+     * keys.
      */
     operator fun plusAssign(values: Iterable<Element>) = values(values)
 
     /**
-     * Adds the given [value].
+     * Stores [value] under its own key, replacing any previous element for that key.
      *
-     * @param T The type of the element.
-     * @param value The element to add.
+     * @param T Type of metadata element to store.
      */
     fun <T : Element> value(value: T) {
         values[value.key] = value
     }
 
     /**
-     * DSL alias for [value].
+     * Stores [value] under its own key using assignment syntax, replacing the previous element.
      *
-     * @param T The type of the element.
-     * @param value The element to add.
+     * @param T Type of metadata element to store.
      */
     operator fun <T : Element> plusAssign(value: T) = value(value)
 
@@ -87,24 +76,14 @@ class ContextBuilder @PublishedApi internal constructor() {
     internal fun build(): Context = DefaultContext(values)
 }
 
-/**
- * Type alias for a Context builder specification used by [Context].
- */
+/** Metadata-building action executed with a [ContextBuilder] receiver. */
 typealias ContextSpec = ContextBuilder.() -> Unit
 
 /**
- * Creates a new immutable [Context] using the provided [spec] DSL.
+ * Runs [spec] exactly once on a fresh, empty builder and returns the resulting context.
  *
- * Example:
- *
- * ```kotlin
- * val ctx = Context {
- *     this += UserId("42")
- * }
- * ```
- *
- * @param spec The DSL specification to build the context.
- * @return A new [Context] instance.
+ * The context exposes read-only mappings, but does not deep-copy its elements or defensively copy
+ * the builder's map. The builder should not be retained and mutated after this call.
  */
 inline fun Context(spec: ContextSpec): Context {
     contract {

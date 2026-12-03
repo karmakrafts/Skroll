@@ -18,11 +18,16 @@
 
 package dev.karmakrafts.skroll.api.sanitization
 
+/** Rendering policy for values explicitly passed to [secret]; arbitrary message text is not automatically sanitized. */
 enum class SanitizationMode {
     // @formatter:off
+    /** Reveals the value's string representation without alteration. */
     DISABLED,        // Every secret will be shown as plaintext in the logs
+    /** Replaces each UTF-16 code unit of the string representation with `*`, revealing its length. */
     OBFUSCATE,       // Every secret will be replaced with '*' asterisks
+    /** Replaces the value with exactly `***`, regardless of string length. */
     OBFUSCATE_FIXED, // Every secret will be replaced with "***"
+    /** Replaces the value with an empty string, including for nonempty or null values. */
     HIDE             // Every secret will be omitted from the logs completely
     // @formatter:on
 }

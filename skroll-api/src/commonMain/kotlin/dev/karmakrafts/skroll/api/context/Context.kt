@@ -22,56 +22,43 @@ import dev.karmakrafts.skroll.api.context.Context.Element
 import dev.karmakrafts.skroll.api.context.Context.Key
 
 /**
- * A lightweight container that carries structured context information for log events.
+ * Structured logger metadata indexed by typed keys, with at most one element per key.
+ *
+ * Combining contexts uses right-hand replacement, not a collection of values under each key.
  */
 interface Context {
-    /**
-     * A single piece of context information.
-     *
-     * Each element must expose the [key] that identifies the group it belongs to.
-     */
+    /** One metadata value identified by [key]; adding another element with the same key replaces it. */
     interface Element {
-        /** The key that identifies this element's group within the context. */
+        /** Key under which this value is stored; its declared element type must match this value. */
         val key: Key<*>
     }
 
     /**
-     * A type-safe key used to group and retrieve [Element]s of the same conceptual kind.
+     * Typed lookup key for a context element. Equality and hashing determine key identity.
      *
-     * A typical implementation is an `object` declaration per key, for example:
-     *
-     * object UserIdKey : Context.Key<UserId?>
+     * @param T Element type that must be stored under this key.
      */
     interface Key<T : Element>
 
-    /**
-     * Returns all elements associated with this context.
-     */
+    /** All metadata indexed by key, exposed as a read-only map. */
     val elements: Map<Key<*>, Element>
 
     /**
-     * Returns the element associated with [key] or null if none exist.
+     * Looks up the element stored under [key], returning `null` if absent.
      *
-     * @param T The type of the element.
-     * @param key The key to look up.
-     * @return The element associated with the key, or null if not found.
+     * @param T Element type associated with the key.
+     * @param key Typed metadata key to retrieve.
      */
     operator fun <T : Element> get(key: Key<T>): T?
 
     /**
-     * Creates a new context that contains the elements of this context plus those
-     * from [other]. If the same [Key] appears in both, elements are merged; duplicates
-     * (by equality) are de-duplicated.
-     *
-     * @param other The other context to merge with.
-     * @return A new context containing elements from both contexts.
+     * Combines this metadata with [other], using the element from [other] for any shared key. Neither input is
+     * modified.
      */
     operator fun plus(other: Context): Context
 }
 
-/**
- * A [Context] with no elements.
- */
+/** Empty metadata context; lookup returns `null` and adding another context returns that context unchanged. */
 object EmptyContext : Context {
     override val elements: Map<Key<*>, Element> = emptyMap()
     override fun <T : Element> get(key: Key<T>): T? = null

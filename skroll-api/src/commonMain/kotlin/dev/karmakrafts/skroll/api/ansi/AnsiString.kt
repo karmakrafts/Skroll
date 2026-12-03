@@ -21,67 +21,45 @@ package dev.karmakrafts.skroll.api.ansi
 import kotlin.jvm.JvmInline
 
 /**
- * A string that may contain ANSI escape sequences.
+ * Text that may contain terminal escape sequences.
  *
- * Provides helpers to manipulate and compose ANSI-decorated strings safely.
+ * Delegated [CharSequence] operations use raw string positions, including escape characters;
+ * they do not measure displayed text width. Styling helpers neither escape nor validate text.
  */
 @JvmInline
 value class AnsiString @PublishedApi internal constructor(@PublishedApi internal val value: String) : CharSequence by value {
+    /** Holds the escape-pattern matcher used by [cleanString]. */
     companion object {
-        /** Pattern for matching ANSI escape sequences in a string. */
         private val pattern: Regex = Regex("""${AnsiSequence.ESC}\[[\w;]+?[ABCDEFGHIJKLm]""")
     }
 
     /**
-     * Remove all ANSI escape sequences and return a plain string.
+     * Removes escape sequences matched by the built-in pattern.
      *
-     * @return A plain string without ANSI sequences.
+     * It matches `ESC[`, one or more word characters or semicolons, and an ending in `A` through `L`
+     * or `m`. Other terminal control sequences are retained; this is not a terminal-output sanitizer.
      */
     fun cleanString(): String = value.replace(pattern, "")
 
-    /**
-     * Append a plain [String] to this [AnsiString].
-     *
-     * @param s The string to append.
-     * @return A new [AnsiString] with the appended string.
-     */
+    /** Appends [s] verbatim, without inserting style resets or escaping its contents. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun plus(s: String): AnsiString = AnsiString("$value$s")
 
-    /**
-     * Append another [AnsiString] to this [AnsiString].
-     *
-     * @param s The ANSI string to append.
-     * @return A new [AnsiString] with the appended ANSI string.
-     */
+    /** Appends the raw contents of [s], preserving any active terminal styling across the boundary. */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun plus(s: AnsiString): AnsiString = AnsiString("$value$s")
 
-    /**
-     * Prefix this [AnsiString] with an [AnsiSequence].
-     *
-     * @param sequence The ANSI sequence to prefix.
-     * @return A new [AnsiString] with the prefix.
-     */
+    /** Prefixes [sequence] to this text without appending a reset. */
     @Suppress("NOTHING_TO_INLINE")
     inline infix fun with(sequence: AnsiSequence): AnsiString = AnsiString("$sequence$value")
 
-    /**
-     * Append [AnsiSequence.reset] to this [AnsiString].
-     *
-     * @return A new [AnsiString] with the reset sequence appended.
-     */
+    /** Appends [AnsiSequence.reset] after this text so subsequent terminal output uses default styling. */
     @Suppress("NOTHING_TO_INLINE")
     inline fun reset(): AnsiString = AnsiString("$value${AnsiSequence.reset}")
 
-    /** Return the underlying string, including ANSI sequences. */
     override fun toString(): String = value
 }
 
-/**
- * Convert this string into an ANSI string.
- *
- * @return A new [AnsiString] instance containing the data of this string.
- */
+/** Wraps this string as [AnsiString] without adding, removing, or validating escape sequences. */
 @Suppress("NOTHING_TO_INLINE")
 inline fun String.toAnsi(): AnsiString = AnsiString(this)

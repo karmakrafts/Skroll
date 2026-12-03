@@ -20,79 +20,57 @@ package dev.karmakrafts.skroll.api.ansi
 
 import kotlin.jvm.JvmInline
 
-/**
- * Foreground (text) color for ANSI escape sequences.
- *
- * Use the predefined constants from the [companion object] to select a color and
- * combine it with a background via [on] or with bold text via [boldOn].
- *
- * Example:
- * ```kotlin
- * with(AnsiScope) {
- *   val colored = "Error" with (AnsiFg.red boldOn AnsiBg.black)
- * }
- * ```
- */
+/** An ANSI SGR foreground color code, combined with a text modifier to form an [AnsiSequence]. */
 @JvmInline
 value class AnsiFg @PublishedApi internal constructor(@PublishedApi internal val value: Int) {
-    /**
-     * Predefined foreground colors matching standard ANSI color codes.
-     *
-     * - default: 39
-     * - black..white: 30..37
-     * - hiBlack..hiWhite (bright variants): 90..97
-     */
+    /** Terminal-default, standard, and bright foreground color codes. */
     companion object {
         // @formatter:off
-        /** Reset to the terminal's default foreground (code 39). */
+        /** Selects the terminal-default foreground with SGR code 39. */
         val default: AnsiFg  = AnsiFg(39)
 
-        /** Standard black (code 30). */
+        /** Selects the standard black foreground with SGR code 30. */
         val black: AnsiFg    = AnsiFg(30)
-        /** Standard red (code 31). */
+        /** Selects the standard red foreground with SGR code 31. */
         val red: AnsiFg      = AnsiFg(31)
-        /** Standard green (code 32). */
+        /** Selects the standard green foreground with SGR code 32. */
         val green: AnsiFg    = AnsiFg(32)
-        /** Standard yellow (code 33). */
+        /** Selects the standard yellow foreground with SGR code 33. */
         val yellow: AnsiFg   = AnsiFg(33)
-        /** Standard blue (code 34). */
+        /** Selects the standard blue foreground with SGR code 34. */
         val blue: AnsiFg     = AnsiFg(34)
-        /** Standard magenta/purple (code 35). */
+        /** Selects the standard magenta foreground with SGR code 35. */
         val purple: AnsiFg   = AnsiFg(35)
-        /** Standard cyan (code 36). */
+        /** Selects the standard cyan foreground with SGR code 36. */
         val cyan: AnsiFg     = AnsiFg(36)
-        /** Standard white (code 37). */
+        /** Selects the standard white foreground with SGR code 37. */
         val white: AnsiFg    = AnsiFg(37)
 
-        /** Bright black/gray (code 90). */
+        /** Selects the bright black foreground with SGR code 90. */
         val hiBlack: AnsiFg  = AnsiFg(90)
-        /** Bright red (code 91). */
+        /** Selects the bright red foreground with SGR code 91. */
         val hiRed: AnsiFg    = AnsiFg(91)
-        /** Bright green (code 92). */
+        /** Selects the bright green foreground with SGR code 92. */
         val hiGreen: AnsiFg  = AnsiFg(92)
-        /** Bright yellow (code 93). */
+        /** Selects the bright yellow foreground with SGR code 93. */
         val hiYellow: AnsiFg = AnsiFg(93)
-        /** Bright blue (code 94). */
+        /** Selects the bright blue foreground with SGR code 94. */
         val hiBlue: AnsiFg   = AnsiFg(94)
-        /** Bright magenta/purple (code 95). */
+        /** Selects the bright magenta foreground with SGR code 95. */
         val hiPurple: AnsiFg = AnsiFg(95)
-        /** Bright cyan (code 96). */
+        /** Selects the bright cyan foreground with SGR code 96. */
         val hiCyan: AnsiFg   = AnsiFg(96)
-        /** Bright white (code 97). */
+        /** Selects the bright white foreground with SGR code 97. */
         val hiWhite: AnsiFg  = AnsiFg(97)
         // @formatter:on
     }
 
-    /**
-     * Returns the raw ANSI numeric code as a string.
-     */
     override fun toString(): String = value.toString()
 
     /**
-     * Create an [AnsiSequence] that applies this foreground color on the given background using default text style.
+     * Concatenates a default-style background sequence for [bg] and a default-style sequence for this foreground.
      *
-     * @param bg the background color to combine with
-     * @return an ANSI sequence that sets both background and this foreground
+     * Both sequences include SGR reset code `0`; the second reset can clear the background set by the first.
      */
     @Suppress("NOTHING_TO_INLINE")
     inline infix fun on(bg: AnsiBg): AnsiSequence = AnsiSequence(
@@ -102,10 +80,9 @@ value class AnsiFg @PublishedApi internal constructor(@PublishedApi internal val
     )
 
     /**
-     * Create an [AnsiSequence] that applies this foreground color in bold on the given background.
+     * Concatenates a default-style background sequence for [bg] and a bold sequence for this foreground.
      *
-     * @param bg the background color to combine with
-     * @return an ANSI sequence that sets background and bold foreground
+     * The background sequence includes SGR reset code `0`; the foreground sequence uses bold code `1`.
      */
     @Suppress("NOTHING_TO_INLINE")
     inline infix fun boldOn(bg: AnsiBg): AnsiSequence = AnsiSequence(

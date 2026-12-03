@@ -25,26 +25,19 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 /**
- * A builder class for creating a new [Config] instance
- * using a simple DSL.
+ * Configuration DSL receiver, initially enabled at [Level.default] with obfuscated secrets and optimal level colors.
+ *
+ * Appender and override lists start empty. Obtain a configuration through [Config] rather than retaining this builder.
  */
 @ConfigDsl
 class ConfigBuilder @PublishedApi internal constructor() {
-    /**
-     * The initial log level used by the logger instance(s)
-     * using this config.
-     */
+    /** Initial logger threshold, defaulting to the backend's default level when the builder is created. */
     var level: Level = Level.default
 
-    /**
-     * The initial enable state applied to the logger instance(s)
-     * using this config.
-     */
+    /** Initial logger enable state, `true` unless changed. */
     var isEnabled: Boolean = true
 
-    /**
-     * How any type of secret in log messages should be treated.
-     */
+    /** Policy for values explicitly passed to the secret helper; defaults to length-preserving obfuscation. */
     var sanitizationMode: SanitizationMode = SanitizationMode.OBFUSCATE
 
     private val appenders: ArrayList<Appender> = ArrayList()
@@ -54,11 +47,11 @@ class ConfigBuilder @PublishedApi internal constructor() {
     internal var levelColors: LevelColors = LevelColors.optimal()
 
     /**
-     * Copies all config properties from the given [Config] instance
-     * into this builder instance.
+     * Copies the initial level, enabled state, and sanitization mode from [config], then appends its destinations and
+     * overrides.
      *
-     * @param config The config from which to copy all properties into this builder instance.
-     * @return This builder instance.
+     * Existing lists are not cleared or deduplicated, appender-name checks are not performed, and level colors
+     * are left unchanged. Returns this builder.
      */
     fun setFrom(config: Config): ConfigBuilder {
         level = config.initialLevel
@@ -69,28 +62,20 @@ class ConfigBuilder @PublishedApi internal constructor() {
         return this
     }
 
-    /**
-     * Override the optimal default level colors of this configuration.
-     *
-     * @param colors The level colors to use on top of the default ones.
-     */
+    /** Overlays [colors] on the current palette; supplied level mappings replace existing mappings. */
     fun levelColors(colors: LevelColors) {
         levelColors += colors
     }
 
-    /**
-     * Override the optimal default level colors of this configuration.
-     *
-     * @param spec The level colors spec to use on top of the default one.
-     */
+    /** Builds a palette from optimal defaults using [spec], then overlays the entire result on the current palette. */
     inline fun levelColors(spec: LevelColorsSpec) {
         levelColors += LevelColors(spec)
     }
 
     /**
-     * Adds a new appender instance to this logger config if not already present.
+     * Adds [appender] unless an equal destination is already present.
      *
-     * @param appender The appender instance to add to this config.
+     * @throws IllegalArgumentException If a different destination already has the same non-null name.
      */
     fun appender(appender: Appender) {
         if (appender in appenders) return
@@ -101,22 +86,13 @@ class ConfigBuilder @PublishedApi internal constructor() {
         appenders += appender
     }
 
-    /**
-     * Adds a new override instance to this logger config if not already present.
-     *
-     * @param override The override instance to add to this config.
-     */
+    /** Appends [override] unless an equal override is already present, preserving insertion order. */
     fun override(override: Override) {
         if (override in overrides) return
         overrides += override
     }
 
-    /**
-     * Adds a new override instance built from the given spec to
-     * this logger config if not already present.
-     *
-     * @param spec The override spec to build an override from to add to this config.
-     */
+    /** Runs [spec] exactly once to build and add an override, omitting an equal existing override. */
     inline fun override(spec: OverrideSpec) {
         contract {
             callsInPlace(spec, InvocationKind.EXACTLY_ONCE)
@@ -135,17 +111,10 @@ class ConfigBuilder @PublishedApi internal constructor() {
     )
 }
 
-/**
- * Type alias for a Config builder specification used by [Config].
- */
+/** Configuration-building action executed with a [ConfigBuilder] receiver. */
 typealias ConfigSpec = ConfigBuilder.() -> Unit
 
-/**
- * Creates a new immutable [Config] using the provided [spec] DSL.
- *
- * @param spec The DSL specification to build the configuration.
- * @return A new [Config] instance.
- */
+/** Runs [spec] exactly once on a fresh [ConfigBuilder] and returns its configuration values. */
 inline fun Config(spec: ConfigSpec): Config {
     contract {
         callsInPlace(spec, InvocationKind.EXACTLY_ONCE)
