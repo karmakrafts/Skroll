@@ -118,7 +118,17 @@ test:android:arm64:
     when: always
     reports:
       junit:
+        - skroll-api/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-slf4j/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-java-logging/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
         - skroll-core/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-config/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-core-config/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-ktor-client/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-ktor-server/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-logstash/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-logstash-config/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-test/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -130,16 +140,39 @@ test:linux:amd64:
     - *if-merge-request
     - *if-main
   script:
-    - ./gradlew clean linuxX64Test linuxArm64TestBinaries jvmTest --stacktrace
+    - ./gradlew clean linuxX64Test jvmTest 
+      skroll-api:linuxArm64TestBinaries      
+      skroll-core:linuxArm64TestBinaries
+      skroll-config:linuxArm64TestBinaries
+      skroll-core-config:linuxArm64TestBinaries
+      skroll-ktor-client:linuxArm64TestBinaries
+      skroll-ktor-server:linuxArm64TestBinaries
+      skroll-test:linuxArm64TestBinaries --stacktrace
   artifacts:
     name: "skroll-tests-$CI_COMMIT_REF_SLUG"
     when: always
     paths:
+      - skroll-api/build/bin/linuxArm64/debugTest/test.kexe
       - skroll-core/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-config/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-core-config/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-ktor-client/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-ktor-server/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-test/build/bin/linuxArm64/debugTest/test.kexe
     expire_in: 1 days
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
+        - skroll-slf4j/build/test-results/**/TEST-*.xml
+        - skroll-java-logging/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - shell
@@ -156,13 +189,36 @@ test:linux:arm64:
     - *if-merge-request
     - *if-main
   script:
+    - chmod +x skroll-api/build/bin/linuxArm64/debugTest/test.kexe
     - chmod +x skroll-core/build/bin/linuxArm64/debugTest/test.kexe
-    - ./gradlew skroll-core:linuxArm64StandaloneTest jvmTest --stacktrace
+    - chmod +x skroll-config/build/bin/linuxArm64/debugTest/test.kexe
+    - chmod +x skroll-core-config/build/bin/linuxArm64/debugTest/test.kexe
+    - chmod +x skroll-ktor-client/build/bin/linuxArm64/debugTest/test.kexe
+    - chmod +x skroll-ktor-server/build/bin/linuxArm64/debugTest/test.kexe
+    - chmod +x skroll-test/build/bin/linuxArm64/debugTest/test.kexe
+    - ./gradlew jvmTest 
+      skroll-api:linuxArm64StandaloneTest
+      skroll-core:linuxArm64StandaloneTest
+      skroll-config:linuxArm64StandaloneTest
+      skroll-core-config:linuxArm64StandaloneTest
+      skroll-ktor-client:linuxArm64StandaloneTest
+      skroll-ktor-server:linuxArm64StandaloneTest
+      skroll-test:linuxArm64StandaloneTest --stacktrace
   artifacts:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
+        - skroll-slf4j/build/test-results/**/TEST-*.xml
+        - skroll-java-logging/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - docker
@@ -180,7 +236,17 @@ test:macos:arm64:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
+        - skroll-slf4j/build/test-results/**/TEST-*.xml
+        - skroll-java-logging/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -197,7 +263,15 @@ test:ios:arm64:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -214,7 +288,15 @@ test:tvos:arm64:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -231,7 +313,15 @@ test:watchos:arm64:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -248,7 +338,17 @@ test:windows:amd64:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
+        - skroll-slf4j/build/test-results/**/TEST-*.xml
+        - skroll-java-logging/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-logstash/build/test-results/**/TEST-*.xml
+        - skroll-logstash-config/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - windows
     - amd64
@@ -265,7 +365,13 @@ test:js:browser:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -282,7 +388,13 @@ test:wasm:browser:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -299,7 +411,13 @@ test:js:node:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -316,7 +434,13 @@ test:wasm:node:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -333,7 +457,13 @@ test:wasi:wasmtime:
     when: always
     reports:
       junit:
+        - skroll-api/build/test-results/**/TEST-*.xml
         - skroll-core/build/test-results/**/TEST-*.xml
+        - skroll-config/build/test-results/**/TEST-*.xml
+        - skroll-core-config/build/test-results/**/TEST-*.xml
+        - skroll-ktor-client/build/test-results/**/TEST-*.xml
+        - skroll-ktor-server/build/test-results/**/TEST-*.xml
+        - skroll-test/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
