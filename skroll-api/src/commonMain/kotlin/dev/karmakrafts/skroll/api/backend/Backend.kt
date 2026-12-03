@@ -50,6 +50,7 @@ interface Backend {
             currentBackend.store(backend)
         }
 
+        // @formatter:off
         @Deprecated("Use set() directly as it has the same behaviour", replaceWith = ReplaceWith("set()"))
         @TestOnly
         inline fun <B : Backend> setOnce(backend: B, block: B.() -> Unit = {}) {
@@ -57,6 +58,7 @@ interface Backend {
             set(backend)
             backend.block()
         }
+        // @formatter:on
 
         @TestOnly
         fun reset() {
