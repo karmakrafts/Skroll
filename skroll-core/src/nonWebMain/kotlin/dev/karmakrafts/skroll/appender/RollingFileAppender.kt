@@ -30,18 +30,31 @@ import dev.karmakrafts.skroll.util.ShutdownHandler
 import kotlinx.io.files.Path
 
 /**
- * An appender that writes log messages to files with rolling capabilities.
+ * Queues ANSI-cleaned, newline-terminated messages for UTF-8 output to a ring of files.
  *
- * @property pattern The pattern used for formatting log messages.
- * @property formatter The formatter used to format log events.
- * @property filter The filter used to decide whether to log a message.
- * @property basePath The base path to the log files.
- * @property name The optional name of the appender.
- * @param fileCount The maximum number of log files to keep.
- * @param maxFileSize The maximum size in bytes for a single log file.
- * @param useTimestamps If true, timestamps will be used in log file names.
- * @param deleteExisting If true, any existing files at the given path will be deleted upon initialization.
- * @param latestSuffix The suffix used for the current active log file.
+ * Rotation happens after a complete message brings the bytes written since opening
+ * or rotation to at least [maxFileSize]. Messages are not split, so this is a threshold,
+ * not a strict file-size cap. Existing bytes in a resumed file are not counted.
+ * Reusing a ring slot deletes its previous file; rotation opens the next file even
+ * when no further message is queued.
+ *
+ * Construction creates parent directories and restores a matching active file when
+ * possible. If none is found, matching files are removed and a new ring is started,
+ * even when [deleteExisting] is false. Shutdown drains and closes the write queue;
+ * flushing the buffer alone does not wait for that queue to drain.
+ *
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for this file destination.
+ * @param filter Predicate checked before a message is enqueued.
+ * @property basePath Directory and base filename from which indexed segment paths are derived.
+ * @param name Optional appender identifier.
+ * @param fileCount Number of ring slots, including the active file; must be positive.
+ * @param maxFileSize Rotation threshold in newly written UTF-8 bytes, including newlines;
+ *   use a positive value for size-based rotation.
+ * @param useTimestamps Whether to insert a UTC creation timestamp after each slot index.
+ * @param deleteExisting Whether to remove files matching this ring's naming pattern at construction.
+ * @param latestSuffix Suffix before the extension identifying the active file, removed when
+ *   it rolls; an empty string disables that distinction. Defaults to `-latest`.
  */
 class RollingFileAppender(
     override val pattern: String,
@@ -55,26 +68,24 @@ class RollingFileAppender(
     deleteExisting: Boolean = false,
     latestSuffix: String = DEFAULT_LATEST_SUFFIX
 ) : AbstractAppender() {
+    /** Default ring capacity, byte threshold, and active-file suffix. */
     companion object {
         /**
-         * Default maximum number of log files to keep.
+         * Default number of ring slots, including the active file: eight.
          */
         const val DEFAULT_FILE_COUNT: Int = 8
 
         /**
-         * Default maximum size in bytes for a single log file (10MB).
+         * Default post-message rotation threshold: 10 MiB of newly written UTF-8 bytes.
          */
         const val DEFAULT_FILE_SIZE: Long = 1024 * 1024 * 10 // 10MB
 
         /**
-         * Default suffix used for the current active log file.
+         * Default active-file suffix, placed before the extension and removed on rotation.
          */
         const val DEFAULT_LATEST_SUFFIX: String = "-latest"
     }
 
-    /**
-     * The asynchronous sink used for writing to files with rolling capabilities.
-     */
     private val sink: RollingAsyncSink =
         RollingAsyncSink(basePath, fileCount, maxFileSize, useTimestamps, deleteExisting, latestSuffix)
 

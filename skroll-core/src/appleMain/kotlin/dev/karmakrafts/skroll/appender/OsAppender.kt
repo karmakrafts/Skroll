@@ -36,15 +36,17 @@ import platform.darwin.os_log_create
 import platform.darwin.os_log_t
 
 /**
- * Appender that writes log messages to the Apple unified logging system (os_log).
+ * Writes accepted messages to Apple's unified logging system with public string visibility.
  *
- * It creates a separate `os_log_t` for each [Logger] using the logger's name as the category.
- * Lognity's [Level] is mapped to the corresponding `os_log_type_t`.
+ * Delegates are cached per logger across appender instances. The logger context's
+ * name, or its string representation when unnamed, supplies the subsystem; the
+ * category is always `general`. ANSI sequences are stripped and severity is mapped
+ * through [osLogType]. The marker is passed to the filter but does not choose a delegate.
  *
- * @property pattern The formatting pattern string used by this appender.
- * @property formatter The formatter that produces the final message from [pattern].
- * @property filter A filter that decides whether a given message should be written.
- * @property name Optional name for this appender.
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for unified-log output.
+ * @param filter Predicate checked before writing each message.
+ * @param name Optional appender identifier, independent of the subsystem and category.
  */
 class OsAppender( // @formatter:off
     override val pattern: String,
@@ -52,6 +54,7 @@ class OsAppender( // @formatter:off
     override val filter: Filter,
     override val name: String? = null
 ) : AbstractAppender() { // @formatter:on
+    /** Holds the shared per-logger delegate cache and fixed `general` category. */
     companion object {
         private const val CATEGORY: String = "general"
         private val delegates: HashMap<Logger, os_log_t> = HashMap()

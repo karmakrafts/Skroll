@@ -42,24 +42,23 @@ import kotlinx.datetime.number
 import kotlin.time.Clock
 
 /**
- * A simple, fast log message formatter that compiles format strings once and reuses them.
+ * Renders appender patterns using named `{{variable}}` segments.
  *
- * The formatter resolves placeholders (variables) in a format string against a provided
- * [FormatterContext]. Placeholders are defined by name and mapped to a [CompiledFormat.Segment]
- * implementation supplied via [variables].
+ * Patterns are compiled lazily. [AbstractAppender] instances hold their own compiled
+ * format; other appenders use this formatter's pattern-keyed cache. An appender's
+ * cached format is not keyed by formatter, so it should not be shared between
+ * formatters with different variable definitions. Unknown placeholders remain literal.
  *
- * Usage notes:
- * - Format strings are compiled on first use and cached for subsequent calls.
- * - A lightweight thread-local [FormatterContext] is reused to minimize allocations.
- * - See [default] for a preconfigured instance with common variables like time, level, thread, etc.
+ * Variable callbacks receive a reused thread-local [FormatterContext]. They should
+ * neither retain it nor recursively format another event on the same thread.
  *
- * @param variables Mapping of variable names to [CompiledFormat.Segment]s used during compilation of
- *   format strings. The keys represent placeholder names that can be used in format strings and the
- *   values define how those placeholders are rendered from a [FormatterContext].
+ * @param variables Placeholder names without braces mapped to literal or dynamic segments.
+ *   The map is retained, not copied; treat its definitions as fixed once formatting starts.
  */
 class SimpleFormatter(
     internal val variables: Map<String, Segment<FormatterContext>>
 ) : Formatter {
+    /** Provides the shared formatter with Skroll's built-in event variables. */
     companion object {
         private const val NA_PLACEHOLDER: String = "(_)"
 
@@ -73,23 +72,19 @@ class SimpleFormatter(
             .toTypedArray()
 
         /**
-         * A preconfigured [SimpleFormatter] that exposes a useful set of variables commonly needed in log output.
+         * Shared formatter with the following case-sensitive placeholders:
          *
-         * Available variables in format strings:
-         * - r: ANSI reset sequence
-         * - levelColor: ANSI color sequence for the log [Level]
-         * - marker: optional [Marker] name
-         * - message: log message content
-         * - thread: current thread name
-         * - threadId: current thread id
-         * - level: fixed-width level name padded to the longest level
-         * - levelSymbol: short symbol representing the level
-         * - name: [Logger] name
-         * - yyyy, MM, dd, hh, mm, ss, SSS: current date-time components
+         * - `r`: ANSI reset sequence; `levelColor`: the logger configuration's severity color.
+         * - `message`: payload converted with `toString()`; `marker`: marker name.
+         * - `thread`, `threadId`: name and ID of the thread performing formatting.
+         * - `level`: severity name padded with hyphens to the longest level name;
+         *   `levelSymbol`: the severity's symbol.
+         * - `name`, `coroutineName`: values from the logger context, not coroutine discovery.
+         * - `yyyy`, `MM`, `dd`, `hh`, `mm`, `ss`, `SSS`: supplied timestamp components,
+         *   with a 24-hour hour and a three-character fractional-second representation.
          *
-         * Notes:
-         * - Date/time variables are evaluated at call time using [Clock.System.now].
-         * - ANSI sequences depend on the chosen [Level] configuration.
+         * Missing marker, logger name, and coroutine name render as `(_)`. Date/time
+         * variables use the event timestamp rather than reading the clock during rendering.
          */
         val default: SimpleFormatter = SimpleFormatter(HashMap<String, Segment<FormatterContext>>().apply {
             this += "r" to Text(AnsiSequence.reset.toString())

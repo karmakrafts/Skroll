@@ -25,12 +25,13 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * Appender that prints formatted log messages to the standard output.
+ * Prints accepted, already-formatted messages to standard output with a trailing newline.
+ * ANSI sequences are passed through unchanged.
  *
- * @param pattern Defines the format template interpreted by the provided [formatter].
- * @param formatter Renders the final message string from a log event.
- * @param filter Decides whether a log event should be emitted at all.
- * @property name Optional name for this appender.
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for this output destination.
+ * @param filter Predicate checked before printing each message.
+ * @param name Optional identifier for this appender.
  */
 open class ConsoleAppender( // @formatter:off
     override val pattern: String,

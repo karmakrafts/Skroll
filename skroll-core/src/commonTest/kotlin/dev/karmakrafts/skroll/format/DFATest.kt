@@ -22,7 +22,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+/** Checks [DFA] stream progress, completed matches, and recovery after a dead end. */
 class DFATest {
+    /** Verifies that a candidate prefix produces no match before its final character. */
     @Test
     fun `Incomplete input doesnt match`() {
         val dfa = DFA()
@@ -35,6 +37,7 @@ class DFATest {
         assertNull(dfa.next('c'))
     }
 
+    /** Verifies that a dead-end character discards partial progress rather than completing it later. */
     @Test
     fun `Partial match resets state`() {
         val dfa = DFA()
@@ -49,6 +52,7 @@ class DFATest {
         assertNull(dfa.next('h')) // This doesn't complete the match anymore
     }
 
+    /** Verifies that the final character returns the full registered candidate. */
     @Test
     fun `Complete input matches once`() {
         val dfa = DFA()
@@ -62,6 +66,7 @@ class DFATest {
         assertEquals("match", dfa.next('h'))
     }
 
+    /** Verifies that completing one candidate resets the matcher for a different candidate. */
     @Test
     fun `Complete input matches more than once`() {
         val dfa = DFA()
@@ -80,6 +85,7 @@ class DFATest {
         assertEquals("make", dfa.next('e'))
     }
 
+    /** Verifies that a fresh complete candidate can match after a failed partial candidate. */
     @Test
     fun `Complete input matches after reset`() {
         val dfa = DFA()

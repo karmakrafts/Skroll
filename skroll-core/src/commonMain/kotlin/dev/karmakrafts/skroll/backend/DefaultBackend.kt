@@ -60,6 +60,18 @@ internal expect fun createSystemLogAppender( // @formatter:off
     name: String?
 ): Appender // @formatter:on
 
+/**
+ * Skroll's concrete logging backend, creating [DefaultLogger] and [DefaultMarker] instances.
+ *
+ * Platform implementations choose startup levels, console colors, and system output.
+ * New loggers receive a configuration built from the current specification and a
+ * context combining the backend specification, the caller's specification, and
+ * finally the optional logger name. The initial configuration uses system-log output
+ * and [SimpleFormatter.default].
+ *
+ * The coroutine scope is initialized once on first access. Set a custom provider
+ * before that access; the built-in provider registers cancellation at shutdown.
+ */
 object DefaultBackend : Backend {
     override val name: String = "Skroll"
     override val defaultLevel: Level = getDefaultLogLevel()

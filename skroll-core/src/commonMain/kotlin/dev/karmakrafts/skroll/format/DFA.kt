@@ -21,18 +21,12 @@ package dev.karmakrafts.skroll.format
 import dev.karmakrafts.skroll.util.MultiMap
 
 /**
- * A very small deterministic finite automaton (DFA) for matching a predefined set of strings
- * character by character.
+ * A mutable, case-sensitive character matcher for registered strings.
  *
- * Usage pattern:
- * - Add one or more strings to match using [addMatch], or the operator helpers [plus] and [plusAssign].
- * - Feed incoming characters sequentially through [next].
- * - When a full match is detected, [next] returns the matched string and the DFA resets to the start state.
- * - If the current path is invalid (no transition for a character), the DFA resets to the start state and returns null.
- *
- * Notes:
- * - Matching is case-sensitive.
- * - After a successful match or a dead end, the internal state is reset (see [reset]).
+ * Register candidates with [addMatch], then feed characters to [next]. A completed
+ * candidate wins immediately, even when it prefixes a longer candidate. Matches
+ * and dead ends reset progress; a dead-end character is not retried at the root.
+ * Instances hold stream state and are not synchronized.
  */
 class DFA {
     private sealed interface Node
@@ -52,11 +46,12 @@ class DFA {
     private var currentNode: INode = rootNode
 
     /**
-     * Registers a new string that should be detected by the DFA.
+     * Registers [value] without changing the current matching position.
      *
-     * If the same value is added multiple times, subsequent calls are ignored.
+     * Duplicate registrations have no effect. An empty string registers no transitions
+     * and can never be returned by [next].
      *
-     * @param value the exact string to match
+     * @param value Exact character sequence to recognize.
      */
     fun addMatch(value: String) {
         if (value in matches) return
@@ -77,12 +72,10 @@ class DFA {
     }
 
     /**
-     * Adds a new matchable [value] and returns this DFA to enable chaining.
+     * Registers [value] on this matcher rather than creating a copy.
      *
-     * Example: `dfa + "INFO" + "WARN"`
-     *
-     * @param value the string to add
-     * @return this instance, for fluent chaining
+     * @param value Candidate passed to [addMatch].
+     * @return This same instance for chained registrations.
      */
     operator fun plus(value: String): DFA {
         addMatch(value)
@@ -90,33 +83,29 @@ class DFA {
     }
 
     /**
-     * Adds a new matchable [value] to this DFA in-place.
+     * Registers a candidate using assignment syntax.
      *
-     * Example: `dfa += "ERROR"`
-     *
-     * @param value the string to add
+     * @param value Candidate passed to [addMatch].
      */
     operator fun plusAssign(value: String) {
         addMatch(value)
     }
 
     /**
-     * Resets the DFA to its start state, discarding any progress of a partially matched value.
+     * Discards partial-match progress while retaining all registered candidates.
      */
     fun reset() {
         currentNode = rootNode
     }
 
     /**
-     * Consumes the next input [char] and advances the DFA.
+     * Consumes one character, returning a candidate as soon as its final character matches.
      *
-     * Behavior:
-     * - If the transition exists and completes a registered match, the matched string is returned and the DFA resets.
-     * - If the transition exists but does not complete a match yet, null is returned and the DFA waits for further input.
-     * - If no transition exists for [char] in the current state, the DFA resets and returns null.
+     * A match resets progress. A missing transition also resets progress and discards
+     * [char], without testing it again as the start of another candidate.
      *
-     * @param char the next input character
-     * @return the matched string if a match completes with this character; otherwise null
+     * @param char Next character in the input stream.
+     * @return The completed candidate, or `null` for partial progress or a dead end.
      */
     fun next(char: Char): String? {
         val children = currentNode.children[char]

@@ -32,6 +32,18 @@ import kotlinx.coroutines.withContext
 
 private val ioMutex: ReentrantLock = ReentrantLock()
 
+/**
+ * Serializes native standard-output writes with a lock shared by all instances.
+ *
+ * Filtering and printing both occur under the lock. Suspending appends first switch
+ * to the I/O dispatcher; output otherwise follows [ConsoleAppender], including ANSI
+ * preservation and a trailing newline.
+ *
+ * @param pattern Template passed to [ConsoleAppender].
+ * @param formatter Formatter selected for console output.
+ * @param filter Predicate checked under the shared output lock.
+ * @param name Optional appender identifier.
+ */
 class SynchronizedConsoleAppender( // @formatter:off
     pattern: String,
     formatter: Formatter,

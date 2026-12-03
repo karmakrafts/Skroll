@@ -39,15 +39,17 @@ import platform.windows.ReportEventW
 import kotlin.uuid.Uuid
 
 /**
- * Appender that writes log messages to the Windows Event Log.
+ * Reports nonempty, accepted messages as individual Windows Event Log events.
  *
- * It maps Lognity's [Level] to Windows event types and uses the [Logger] name as the event source.
- * Each log message is reported as a separate event in the Windows Event Log.
+ * Event-source handles are cached per logger in this appender, using the logger
+ * context's name or its string representation. Each event receives a random UUID's
+ * hash as its ID and a type from [eventType]. Messages are sent unchanged, including
+ * any ANSI sequences. Handles are deregistered by a backend shutdown hook.
  *
- * @property pattern The formatting pattern string used by this appender.
- * @property formatter The formatter that produces the final message from [pattern].
- * @property filter A filter that decides whether a given message should be written.
- * @property name Optional name for this appender.
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for Event Log output.
+ * @param filter Predicate checked for each nonempty message before reporting it.
+ * @param name Optional appender identifier, independent of the event source.
  */
 @OptIn(ExperimentalForeignApi::class)
 class EventAppender( // @formatter:off

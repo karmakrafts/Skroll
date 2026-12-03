@@ -27,15 +27,11 @@ import platform.android.ANDROID_LOG_VERBOSE
 import platform.android.ANDROID_LOG_WARN
 
 /**
- * Android logcat priority corresponding to this [Level].
+ * Native Android logging priority for this severity, converted to an [Int].
  *
- * Mapping:
- * - TRACE -> [ANDROID_LOG_VERBOSE]
- * - DEBUG -> [ANDROID_LOG_DEBUG]
- * - INFO -> [ANDROID_LOG_INFO]
- * - WARN -> [ANDROID_LOG_WARN]
- * - ERROR -> [ANDROID_LOG_ERROR]
- * - FATAL -> [ANDROID_LOG_FATAL]
+ * Trace maps to [ANDROID_LOG_VERBOSE], debug to [ANDROID_LOG_DEBUG], info to
+ * [ANDROID_LOG_INFO], warn to [ANDROID_LOG_WARN], error to [ANDROID_LOG_ERROR],
+ * and fatal to [ANDROID_LOG_FATAL].
  */
 val Level.logcatLevel: Int
     get() = when (this) {

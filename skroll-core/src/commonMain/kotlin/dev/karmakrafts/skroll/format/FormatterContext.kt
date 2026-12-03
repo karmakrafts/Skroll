@@ -28,20 +28,16 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock.System
 
 /**
- * Context object provided to formatters when rendering log messages.
+ * Mutable event data consumed by [SimpleFormatter] variable segments.
  *
- * It bundles together commonly used data about the logging event so that
- * formatter implementations can produce strings without having to reach back
- * into the logger or framework.
+ * [SimpleFormatter] reuses a thread-local instance, overwriting these fields for
+ * each event. Variable callbacks should read it during rendering rather than retain it.
  *
- * Typical usage: a [CompiledFormat] can be created for [FormatterContext] and
- * later invoked with an instance of this class to render a message.
- *
- * @property logger The originating [Logger]. Defaults to [NoopLogger] as a safe placeholder.
- * @property level The effective log [Level] for this event. Defaults to [Level.default].
- * @property content The log message content or payload. Often a [String] but may be any type.
- * @property marker Optional [Marker] attached to the event for additional context or routing.
- * @property timestamp The timestamp of the current log message being formatted.
+ * @property logger Originating logger; initially [NoopLogger].
+ * @property level Event severity; initially [Level.default].
+ * @property content Payload whose string representation supplies the message variable; initially empty.
+ * @property marker Event marker, or `null` when absent.
+ * @property timestamp Event's local date and time; initially the current system-local time.
  */
 data class FormatterContext( // @formatter:off
     var logger: Logger = NoopLogger,

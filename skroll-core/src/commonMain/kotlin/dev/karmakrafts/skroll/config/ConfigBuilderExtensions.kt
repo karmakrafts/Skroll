@@ -26,12 +26,14 @@ import dev.karmakrafts.skroll.backend.createSystemConsoleAppender
 import dev.karmakrafts.skroll.backend.createSystemLogAppender
 
 /**
- * Adds a new console appender to this logger config.
+ * Registers a [ConsoleAppender] that prints accepted messages to standard output.
+ * Unlike [systemConsoleAppender], this always selects the common console implementation.
  *
- * @param pattern The formatting pattern to apply to all messages passed to the new appender.
- * @param formatter The formatter used to apply the specified pattern to each message. See [Formatter].
- * @param filter The filter to apply for every message to determine whether it should be logged.
- * @param name The name of the appender.
+ * @receiver Configuration builder receiving the newly created appender.
+ * @param pattern Template interpreted by [formatter] for this destination.
+ * @param formatter Event renderer; defaults to the facade's selected formatter.
+ * @param filter Predicate checked before printing; accepts every message by default.
+ * @param name Optional appender identifier.
  */
 fun ConfigBuilder.consoleAppender( // @formatter:off
     pattern: String,
@@ -43,13 +45,16 @@ fun ConfigBuilder.consoleAppender( // @formatter:off
 }
 
 /**
- * Adds a new system log appender to this logger config.
- * This will use the default log appender for the underlying platform.
+ * Registers the platform's system-log destination.
  *
- * @param pattern The formatting pattern to apply to all messages passed to the new appender.
- * @param formatter The formatter used to apply the specified pattern to each message. See [Formatter].
- * @param filter The filter to apply for every message to determine whether it should be logged.
- * @param name The name of the appender.
+ * Android uses Logcat, Apple uses unified logging, and Windows Native uses the
+ * Event Log. JVM and web use their extended consoles; Linux and WASI use standard output.
+ *
+ * @receiver Configuration builder receiving the platform-selected appender.
+ * @param pattern Template interpreted by [formatter] for this destination.
+ * @param formatter Event renderer; defaults to the facade's selected formatter.
+ * @param filter Predicate checked before output; accepts every message by default.
+ * @param name Optional appender identifier.
  */
 fun ConfigBuilder.systemLogAppender( // @formatter:off
     pattern: String,
@@ -61,13 +66,16 @@ fun ConfigBuilder.systemLogAppender( // @formatter:off
 }
 
 /**
- * Adds a new system console appender to this logger config.
- * This will use the default console appender for the underlying platform.
+ * Registers the platform's console implementation rather than its native system log.
  *
- * @param pattern The formatting pattern to apply to all messages passed to the new appender.
- * @param formatter The formatter used to apply the specified pattern to each message. See [Formatter].
- * @param filter The filter to apply for every message to determine whether it should be logged.
- * @param name The name of the appender.
+ * JVM routes error levels to standard error, web selects JavaScript console methods,
+ * and Native synchronizes console writes. Android JVM and WASI use standard output.
+ *
+ * @receiver Configuration builder receiving the platform-selected console appender.
+ * @param pattern Template interpreted by [formatter] for this destination.
+ * @param formatter Event renderer; defaults to the facade's selected formatter.
+ * @param filter Predicate checked before output; accepts every message by default.
+ * @param name Optional appender identifier.
  */
 fun ConfigBuilder.systemConsoleAppender( // @formatter:off
     pattern: String,

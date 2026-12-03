@@ -38,21 +38,16 @@ internal external interface Console {
 internal external val console: Console
 
 /**
- * A console appender for web that leverages the JavaScript console's log levels.
+ * Sends accepted events to the JavaScript console method matching their severity.
  *
- * This appender maps [Level]s to their corresponding `console` methods:
- * - [Level.DEBUG] and [Level.TRACE] -> `console.debug`
- * - [Level.INFO] -> `console.info`
- * - [Level.WARN] -> `console.warn`
- * - [Level.ERROR] and [Level.FATAL] -> `console.error`
+ * Trace and debug use `console.debug`, info uses `console.info`, warn uses
+ * `console.warn`, and error and fatal use `console.error`. ANSI sequences are
+ * retained when Chrome or Node.js is detected and removed in other environments.
  *
- * It also handles ANSI escape codes, preserving them for Chrome and Node.js environments
- * while cleaning them for others.
- *
- * @param pattern The formatting pattern string used by this appender.
- * @param formatter The formatter that produces the final message from [pattern].
- * @param filter A filter that decides whether a given message should be written.
- * @param name Optional name for this appender.
+ * @param pattern Template passed to [ConsoleAppender].
+ * @param formatter Formatter selected for JavaScript console output.
+ * @param filter Predicate checked before processing and emitting a message.
+ * @param name Optional appender identifier.
  */
 class ExtendedConsoleAppender( // @formatter:off
     pattern: String,
@@ -60,6 +55,7 @@ class ExtendedConsoleAppender( // @formatter:off
     filter: Filter,
     name: String? = null
 ) : ConsoleAppender(pattern, formatter, filter, name) { // @formatter:on
+    /** Selects ANSI preservation or removal once for the detected JavaScript environment. */
     companion object {
         private val messageProcessor: (String) -> String = when {
             isChrome || isNode -> { message -> message }

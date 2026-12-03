@@ -29,6 +29,13 @@ import dev.karmakrafts.skroll.io.ioDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.atomics.AtomicReference
 
+/**
+ * Base appender whose suspending append and flush operations dispatch their
+ * synchronous counterparts to the platform I/O dispatcher.
+ *
+ * [dev.karmakrafts.skroll.format.SimpleFormatter] also uses each instance to cache
+ * its compiled pattern. Subclasses supply the synchronous output behavior.
+ */
 abstract class AbstractAppender : Appender {
     internal val cachedFormat: AtomicReference<CompiledFormat<FormatterContext>?> = AtomicReference(null)
 

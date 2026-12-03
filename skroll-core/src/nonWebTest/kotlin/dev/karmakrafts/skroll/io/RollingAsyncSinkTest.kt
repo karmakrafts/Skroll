@@ -27,6 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock.System
 
+/** Checks rolling-file contents, post-write byte thresholds, ring reuse, and filename options. */
 class RollingAsyncSinkTest {
     private fun getTestBasePath(name: String): Path {
         val workingDir = SystemFileSystem.resolve(Path("."))
@@ -72,6 +73,7 @@ class RollingAsyncSinkTest {
         }
     }
 
+    /** Verifies persisted content in the active file after writing, flushing, and closing. */
     @Test
     fun `Basic write and flush`() {
         val basePath = getTestBasePath("basic")
@@ -100,6 +102,7 @@ class RollingAsyncSinkTest {
         }
     }
 
+    /** Verifies that each threshold-sized write rolls immediately, leaving an empty active segment. */
     @Test
     fun `Rolling on maxFileSize`() {
         val basePath = getTestBasePath("roll")
@@ -141,6 +144,7 @@ class RollingAsyncSinkTest {
         }
     }
 
+    /** Verifies that multiple writes below the cumulative byte threshold stay in the active file. */
     @Test
     fun `No rolling below maxFileSize`() {
         assertRollingContents(
@@ -150,6 +154,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies rotation when several writes sum exactly to the byte threshold. */
     @Test
     fun `Rolling on cumulative maxFileSize`() {
         assertRollingContents(
@@ -162,6 +167,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies that an oversized message is kept whole and its excess does not carry into the next slot. */
     @Test
     fun `Oversized write rolls once and resets byte count`() {
         assertRollingContents(
@@ -174,6 +180,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies that threshold-crossing messages remain intact and later writes use the next slot. */
     @Test
     fun `Rolling when cumulative writes exceed maxFileSize`() {
         assertRollingContents(
@@ -187,6 +194,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies that multibyte text triggers rotation by encoded size, not Kotlin string length. */
     @Test
     fun `Rolling uses UTF-8 byte count rather than character count`() {
         assertRollingContents(
@@ -199,6 +207,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies that wrapping the ring deletes old slot contents and preserves the configured capacity. */
     @Test
     fun `File count limit and overwriting`() {
         assertRollingContents(
@@ -213,6 +222,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Verifies indexed filenames and slot reuse when the active-file suffix is disabled. */
     @Test
     fun `No latest suffix`() {
         assertRollingContents(
@@ -227,6 +237,7 @@ class RollingAsyncSinkTest {
         )
     }
 
+    /** Checks that timestamp-enabled output has an active suffix and a year-like filename component. */
     @Test
     fun `Use timestamps`() {
         val basePath = getTestBasePath("timestamps")

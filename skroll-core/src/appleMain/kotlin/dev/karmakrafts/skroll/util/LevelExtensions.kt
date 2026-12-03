@@ -26,17 +26,10 @@ import platform.darwin.OS_LOG_TYPE_INFO
 import platform.darwin.os_log_type_t
 
 /**
- * Apple os_log type corresponding to this [Level].
+ * Apple unified-logging type for this severity.
  *
- * This maps Lognity levels to Darwin's unified logging system types used by os_log.
- *
- * Mapping:
- * - TRACE -> [OS_LOG_TYPE_DEBUG]
- * - DEBUG -> [OS_LOG_TYPE_DEBUG]
- * - INFO -> [OS_LOG_TYPE_INFO]
- * - WARN -> [OS_LOG_TYPE_INFO]
- * - ERROR -> [OS_LOG_TYPE_ERROR]
- * - FATAL -> [OS_LOG_TYPE_FAULT]
+ * Trace and debug share [OS_LOG_TYPE_DEBUG]; info and warn share [OS_LOG_TYPE_INFO].
+ * Error uses [OS_LOG_TYPE_ERROR] and fatal uses [OS_LOG_TYPE_FAULT].
  */
 val Level.osLogType: os_log_type_t
     get() = when (this) {

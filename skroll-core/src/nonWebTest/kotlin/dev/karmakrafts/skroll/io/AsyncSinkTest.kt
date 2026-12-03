@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock.System
 
+/** Checks queued file writes, preservation of existing content, and draining on close. */
 class AsyncSinkTest {
     private fun getTestPath(name: String) = Path("test_async_sink_${name}_${System.now().toEpochMilliseconds()}.log")
 
@@ -37,6 +38,7 @@ class AsyncSinkTest {
         }
     }
 
+    /** Verifies persisted content after enqueueing a message, flushing the buffer, and closing. */
     @Test
     fun `Write and flush`() {
         val path = getTestPath("basic")
@@ -55,6 +57,7 @@ class AsyncSinkTest {
         }
     }
 
+    /** Verifies that delete-on-open removes old content before queued writes are persisted. */
     @Test
     fun `Delete existing file`() {
         val path = getTestPath("delete_existing")
@@ -73,6 +76,7 @@ class AsyncSinkTest {
         }
     }
 
+    /** Verifies that opening without deletion appends queued text to the existing file. */
     @Test
     fun `Keep existing file`() {
         val path = getTestPath("keep_existing")
@@ -91,6 +95,7 @@ class AsyncSinkTest {
         }
     }
 
+    /** Verifies ordered persistence of 100 sequentially enqueued messages while a worker consumes them. */
     @Test
     fun `Concurrent writes`() {
         val path = getTestPath("concurrent")

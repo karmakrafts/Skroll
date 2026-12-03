@@ -36,6 +36,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+/** Checks built-in variables, custom segments, and repeated rendering in [SimpleFormatter]. */
 class SimpleFormatterTest {
     private val timestamp = Instant.parse("2024-03-19T14:30:00.123Z").toLocalDateTime(TimeZone.UTC)
 
@@ -60,6 +61,7 @@ class SimpleFormatterTest {
         override var isEnabled: Boolean = true
     }
 
+    /** Checks event fields, missing-name placeholders, level padding, and supplied timestamp components. */
     @Test
     fun `Default variables`() {
         val formatter = SimpleFormatter.default
@@ -135,6 +137,7 @@ class SimpleFormatterTest {
         assertEquals("123", formatter(logger, FakeAppender(pattern = "{{SSS}}"), Level.INFO, "msg", null, timestamp))
     }
 
+    /** Verifies that custom dynamic and literal segments can be combined in one pattern. */
     @Test
     fun `Custom variables`() {
         val variables = mapOf(
@@ -151,6 +154,7 @@ class SimpleFormatterTest {
         )
     }
 
+    /** Verifies that reusing a compiled pattern still reads the current event payload. */
     @Test
     fun `Compilation and caching`() {
         val formatter = SimpleFormatter(
@@ -172,6 +176,7 @@ class SimpleFormatterTest {
         )
     }
 
+    /** Verifies that a pattern without placeholders is returned unchanged. */
     @Test
     fun `Text only format`() {
         val formatter = SimpleFormatter(emptyMap())
@@ -180,6 +185,7 @@ class SimpleFormatterTest {
         )
     }
 
+    /** Verifies that unregistered double-brace tokens remain literal rather than causing an error. */
     @Test
     fun `Missing variable does not throw and renders as literal text`() {
         val formatter = SimpleFormatter(emptyMap())

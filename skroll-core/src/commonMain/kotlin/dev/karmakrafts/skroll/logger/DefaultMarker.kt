@@ -21,6 +21,16 @@ package dev.karmakrafts.skroll.logger
 import dev.karmakrafts.skroll.api.marker.Marker
 import kotlin.concurrent.atomics.AtomicBoolean
 
+/**
+ * Marker with fixed identity strings and an atomically mutable enable state.
+ *
+ * Equality compares key, name, and current enable state against any [Marker];
+ * the hash code uses only the key. Its equality can therefore change after creation.
+ *
+ * @param key Marker lookup key and source of its hash code.
+ * @param name Display name carried to formatters and output destinations.
+ * @param isEnabled Initial state controlling whether marked events may be logged.
+ */
 class DefaultMarker( // @formatter:off
     override val key: String,
     override val name: String,

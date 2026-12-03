@@ -34,10 +34,22 @@ import kotlin.concurrent.atomics.AtomicReference
 import kotlin.time.Clock.System
 
 /**
- * Default implementation of the [Logger] interface.
+ * Logger that filters events before evaluating their message providers and dispatches
+ * accepted content through each configured appender's formatter.
  *
- * This implementation uses atomic variables to manage the log level and enabled state,
- * ensuring thread-safety for these properties.
+ * Level and enable state are atomic and initialized from [config]. The backend level
+ * override is considered first, then the first matching configuration override wins.
+ * Disabled markers suppress output. Accepted messages are evaluated once, with `null`
+ * rendered as the string `null`, and share one system-local timestamp across appenders.
+ * Appender calls are synchronous; individual appenders may queue their own I/O.
+ *
+ * The markerless overload uses the context's default marker for override conditions
+ * and formatting, but passes `null` to appenders. The nullable-marker overload uses
+ * its supplied marker for conditions, formatting, and appenders; a context default
+ * is used only for the marker-enable check when that argument is `null`.
+ *
+ * @param config Appenders, initial state, and conditional overrides for this logger.
+ * @param context Values used for logger identity and default-marker lookup.
  */
 open class DefaultLogger( // @formatter:off
     override val config: Config,

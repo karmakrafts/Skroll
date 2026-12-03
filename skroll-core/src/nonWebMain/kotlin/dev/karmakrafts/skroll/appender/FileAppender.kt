@@ -30,14 +30,20 @@ import dev.karmakrafts.skroll.util.ShutdownHandler
 import kotlinx.io.files.Path
 
 /**
- * An appender that writes log messages to a file.
+ * Queues accepted messages for UTF-8 output to a single file, removing ANSI sequences
+ * and adding one newline per message.
  *
- * @property pattern The pattern used for formatting log messages.
- * @property formatter The formatter used to format log events.
- * @property filter The filter used to decide whether to log a message.
- * @property path The path to the log file.
- * @property name The optional name of the appender.
- * @param deleteExisting If true, any existing file at the given path will be deleted upon initialization.
+ * The file is opened during construction and appended to unless [deleteExisting] is
+ * set. A backend coroutine consumes the unbounded write queue; shutdown closes the
+ * queue and waits for pending writes. Flushing only flushes the underlying buffer
+ * and does not guarantee that all queued messages have been consumed.
+ *
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for this file destination.
+ * @param filter Predicate checked before a message is enqueued.
+ * @property path File opened for output; its parent directory must already exist.
+ * @param name Optional appender identifier.
+ * @param deleteExisting Whether to delete the existing file before opening it.
  */
 class FileAppender( // @formatter:off
     override val pattern: String,

@@ -21,39 +21,28 @@ package dev.karmakrafts.skroll.format
 import kotlin.jvm.JvmInline
 
 /**
- * A compiled, ready-to-render format made of immutable segments.
+ * A pattern compiled into literal and context-dependent string segments.
  *
- * The format is compiled from a pattern containing placeholders (e.g. "{{name}}"),
- * where each placeholder resolves to a [Segment] that can produce text from a
- * provided context of type [T].
+ * Create instances with [compile]; rendering evaluates the stored segments in order.
  *
- * This class is a value class that holds the optimized list of [segments]. Use
- * [compile] to build an instance from a pattern and a map of variables.
- *
- * Type parameter [T] represents the rendering context passed to segments when
- * producing the final string.
+ * @param T Context passed to each segment during rendering.
+ * @property segments Ordered render operations, with adjacent [Text] segments merged.
  */
 @JvmInline
 value class CompiledFormat<T> private constructor(val segments: List<Segment<T>>) {
+    /** Compiles placeholder patterns into reusable render operations. */
     companion object {
         /**
-         * Compiles a [pattern] into a [CompiledFormat] by resolving placeholders to variables.
+         * Replaces recognized `{{name}}` tokens in [pattern] with their [variables] segments.
          *
-         * Placeholders in the pattern must be written using double curly braces surrounding the
-         * variable name, e.g. `{{variable}}`. For each placeholder, a corresponding entry must
-         * exist in [variables], mapping the variable name to a [Segment] (typically [Variable]).
+         * Only tokens registered from the map's keys are recognized, case-sensitively;
+         * unknown or incomplete tokens remain literal text. Adjacent literal segments
+         * are merged, and variable segments are retained without evaluating them.
          *
-         * Compilation performs a simple single-pass recognition of placeholders and optimizes the
-         * result by merging adjacent [Text] segments. Unknown variables will throw via `requireNotNull` when
-         * encountered during compilation.
-         *
-         * Example:
-         * - variables = mapOf("name" to Variable { it.userName })
-         * - pattern = "Hello, {{name}}!"
-         *
-         * @param variables mapping from variable name to [Segment] used to render it.
-         * @param pattern the pattern that may contain placeholders like `{{name}}`.
-         * @return an optimized [CompiledFormat] ready to be invoked with a context.
+         * @param T Rendering context accepted by the supplied segments.
+         * @param variables Placeholder names without braces, mapped to render operations.
+         * @param pattern Text containing optional double-brace placeholders.
+         * @return A reusable format that evaluates dynamic segments on each invocation.
          */
         fun <T> compile(variables: Map<String, Segment<T>>, pattern: String): CompiledFormat<T> {
             val dfa = DFA()
@@ -87,20 +76,26 @@ value class CompiledFormat<T> private constructor(val segments: List<Segment<T>>
         }
     }
 
+    /**
+     * One string-producing operation in a compiled pattern.
+     *
+     * @param T Context used to resolve this segment's text.
+     */
     sealed interface Segment<T> {
         /**
-         * Renders this segment using the given [ctx] context.
+         * Produces this segment's contribution to the rendered pattern.
          *
-         * @param ctx the rendering context providing values used by this segment
-         * @return the textual representation of this segment for the given [ctx]
+         * @param ctx Context for resolving dynamic text.
+         * @return Text to concatenate with the other segments.
          */
         operator fun invoke(ctx: T): String
     }
 
     /**
-     * A [Segment] that renders a dynamic value by invoking [getter] with the context.
+     * A segment that computes its text for each render call.
      *
-     * @param getter function that extracts or computes the string value from the given context [T].
+     * @param T Context accepted by [getter].
+     * @property getter Function invoked with the current rendering context.
      */
     @JvmInline
     value class Variable<T>(val getter: (T) -> String) : Segment<T> {
@@ -108,9 +103,10 @@ value class CompiledFormat<T> private constructor(val segments: List<Segment<T>>
     }
 
     /**
-     * A [Segment] that renders static text regardless of the context.
+     * A literal segment whose output does not depend on the rendering context.
      *
-     * @param value the literal text value that will be emitted during rendering.
+     * @param T Context type accepted but not inspected by this segment.
+     * @property value Text returned unchanged on every invocation.
      */
     @JvmInline
     value class Text<T>(val value: String) : Segment<T> {
@@ -118,11 +114,10 @@ value class CompiledFormat<T> private constructor(val segments: List<Segment<T>>
     }
 
     /**
-     * Renders the compiled format by invoking each [Segment] with the given [ctx]
-     * and concatenating their results.
+     * Evaluates all [segments] with [ctx] and concatenates their results without separators.
      *
-     * @param ctx the rendering context passed to every segment
-     * @return the final rendered string
+     * @param ctx Context shared by all segment evaluations in this call.
+     * @return The complete rendered pattern, or an empty string when there are no segments.
      */
     @Suppress("NOTHING_TO_INLINE")
     inline operator fun invoke(ctx: T): String = segments.joinToString("") { segment ->

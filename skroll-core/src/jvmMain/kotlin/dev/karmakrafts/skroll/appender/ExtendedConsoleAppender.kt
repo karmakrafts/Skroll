@@ -25,15 +25,15 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.api.marker.Marker
 
 /**
- * A console appender for JVM that differentiates between standard output and standard error.
+ * JVM console destination that routes accepted events by severity.
  *
- * Messages with level [Level.ERROR] or higher are written to [System.err],
- * while other messages are written to [System.out].
+ * [Level.ERROR] and higher use [System.err]; lower levels use [System.out]. Each
+ * message receives a newline and retains its ANSI sequences. Flushing flushes both streams.
  *
- * @property pattern The formatting pattern string used by this appender.
- * @property formatter The formatter that produces the final message from [pattern].
- * @property filter A filter that decides whether a given message should be written.
- * @property name Optional name for this appender.
+ * @param pattern Template passed to [ConsoleAppender].
+ * @param formatter Formatter selected for console output.
+ * @param filter Predicate checked before selecting the output stream.
+ * @param name Optional appender identifier.
  */
 class ExtendedConsoleAppender( // @formatter:off
     pattern: String,

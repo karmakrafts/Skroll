@@ -29,14 +29,18 @@ import kotlinx.io.files.Path
 import kotlin.jvm.JvmName
 
 /**
- * Adds a new file appender to this logger config.
+ * Creates and registers a [FileAppender], opening [path] immediately.
  *
- * @param pattern The formatting pattern to apply to all messages passed to the new appender.
- * @param path The file path at which to save the log.
- * @param formatter The formatter used to apply the specified pattern to each message. See [Formatter].
- * @param filter The filter to apply for every message to determine whether it should be logged.
- * @param name The name of the appender.
- * @param deleteExisting Whether to delete the existing log file at [path] on startup.
+ * Accepted messages are queued with ANSI sequences removed and a newline appended.
+ * Existing content is preserved unless [deleteExisting] is set.
+ *
+ * @receiver Configuration builder receiving the file destination.
+ * @param path Output filename, resolved by the system filesystem; its parent must exist.
+ * @param pattern Template interpreted by [formatter] for this destination.
+ * @param formatter Event renderer; defaults to the facade's selected formatter.
+ * @param filter Predicate checked before enqueueing; accepts every message by default.
+ * @param name Optional appender identifier.
+ * @param deleteExisting Whether to delete the output file before opening it.
  */
 fun ConfigBuilder.fileAppender( // @formatter:off
     path: String,
@@ -50,18 +54,22 @@ fun ConfigBuilder.fileAppender( // @formatter:off
 }
 
 /**
- * Adds a new rolling file appender to this logger config.
+ * Creates and registers a [RollingFileAppender], initializing its file ring immediately.
  *
- * @param pattern The formatting pattern to apply to all messages passed to the new appender.
- * @param basePath The base file path at which to save the logs.
- * @param formatter The formatter used to apply the specified pattern to each message. See [Formatter].
- * @param filter The filter to apply for every message to determine whether it should be logged.
- * @param name The name of the appender.
- * @param maxFileCount The maximum number of log files to keep.
- * @param maxFileSize The maximum size in bytes for a single log file before it is rolled.
- * @param useTimestamps Whether to include timestamps in the rolled file names.
- * @param deleteExisting Whether to delete existing log files matching the pattern on startup.
- * @param latestSuffix The suffix used for the current active log file.
+ * Rotation follows whole-message writes, so a file can exceed [maxFileSize]. See
+ * [RollingFileAppender] for restoration, naming, and queue-flush behavior.
+ *
+ * @receiver Configuration builder receiving the rolling destination.
+ * @param basePath Directory and base filename used to derive indexed segment paths.
+ * @param pattern Template interpreted by [formatter] for this destination.
+ * @param formatter Event renderer; defaults to the facade's selected formatter.
+ * @param filter Predicate checked before enqueueing; accepts every message by default.
+ * @param name Optional appender identifier.
+ * @param maxFileCount Positive ring capacity, including the active file; defaults to eight.
+ * @param maxFileSize Newly written UTF-8 byte threshold for rotation; defaults to 10 MiB.
+ * @param useTimestamps Whether to add UTC creation timestamps to segment filenames.
+ * @param deleteExisting Whether to remove matching segment files during initialization.
+ * @param latestSuffix Active-file suffix before the extension; empty disables it.
  */
 fun ConfigBuilder.rollingFileAppender( // @formatter:off
     basePath: String,

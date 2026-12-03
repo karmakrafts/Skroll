@@ -22,15 +22,10 @@ import android.util.Log
 import dev.karmakrafts.skroll.api.logger.Level
 
 /**
- * Android Logcat priority corresponding to this [Level].
+ * JVM Logcat priority for this severity.
  *
- * Mapping:
- * - TRACE -> [Log.VERBOSE]
- * - DEBUG -> [Log.DEBUG]
- * - INFO -> [Log.INFO]
- * - WARN -> [Log.WARN]
- * - ERROR -> [Log.ERROR]
- * - FATAL -> [Log.ASSERT]
+ * Trace maps to [Log.VERBOSE], debug to [Log.DEBUG], info to [Log.INFO],
+ * warn to [Log.WARN], error to [Log.ERROR], and fatal to [Log.ASSERT].
  */
 val Level.logcatLevel: Int
     get() = when (this) {

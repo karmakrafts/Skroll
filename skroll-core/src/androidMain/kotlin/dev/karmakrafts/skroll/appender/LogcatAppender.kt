@@ -28,16 +28,15 @@ import dev.karmakrafts.skroll.api.marker.Marker
 import dev.karmakrafts.skroll.util.logcatLevel
 
 /**
- * Appender that writes log messages to Android's Logcat.
+ * Writes accepted messages through Android's JVM Logcat API.
  *
- * It maps Lognity's [Level] to Android's [Log] levels and uses the [Marker] name
- * (if present) as the Logcat tag. ANSI escape sequences are stripped from the
- * message before writing.
+ * Severity is converted with [logcatLevel], the marker name supplies the nullable
+ * tag, and ANSI sequences are removed before calling [Log.println].
  *
- * @property pattern The formatting pattern string used by this appender.
- * @property formatter The formatter that produces the final message from [pattern].
- * @property filter A filter that decides whether a given message should be written.
- * @property name Optional name for this appender.
+ * @param pattern Template consumed by [formatter] before appending.
+ * @param formatter Formatter selected for Logcat output.
+ * @param filter Predicate checked before writing each message.
+ * @param name Optional appender identifier, independent of the Logcat tag.
  */
 class LogcatAppender( // @formatter:off
     override val pattern: String,
