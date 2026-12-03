@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="skroll-slf4j-source" pattern="file[skroll.skroll-slf4j*]:*//*" />
+</component>
