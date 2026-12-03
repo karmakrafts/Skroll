@@ -1,11 +1,11 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "Lognity Config V1",
+    "title": "Skroll Config V1",
     "type": "object",
     "properties": {
         "version": {
             "type": "integer",
-            "description": "The Lognity config version.",
+            "description": "The Skroll config version.",
             "minimum": 1,
             "default": 1
         },
