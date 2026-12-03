@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="skroll-api-source" pattern="file[skroll]:skroll-api/src//*" />
+</component>
