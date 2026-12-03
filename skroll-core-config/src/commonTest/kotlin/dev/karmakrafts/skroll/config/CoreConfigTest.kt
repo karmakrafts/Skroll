@@ -20,12 +20,16 @@ package dev.karmakrafts.skroll.config
 
 import dev.karmakrafts.skroll.api.backend.Backend
 import dev.karmakrafts.skroll.api.logger.Level
+import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.backend.DefaultBackend
+import dev.karmakrafts.skroll.config.extension.ConfigExtension
 import kotlinx.io.Buffer
 import kotlinx.io.writeString
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -108,6 +112,68 @@ class CoreConfigTest {
         val config = SerializableConfig.load(source).asConfig()
         val appender = config.appenders.first()
         assertEquals("{{message}}", appender.pattern)
+        assertSame(Backend.defaultFormatter, appender.formatter)
+    }
+
+    /** Exercises polymorphic override loading, ownership, nullable settings, and runtime predicates. */
+    @Test
+    fun `Json overrides preserve nullable settings and match logger context`() {
+        val source = Buffer()
+        source.writeString(
+            """
+            {
+              "overrides": [
+                {
+                  "condition": {"type": "logger_name", "condition": "STARTS_WITH", "value": "service."},
+                  "level": "TRACE",
+                  "enabled": false
+                },
+                {
+                  "condition": {"type": "logger_name", "condition": "EQUALS", "value": "other"},
+                  "enabled": true
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+        val serializable = SerializableConfig.load(source)
+        for (override in serializable.overrides) {
+            assertSame(serializable, override.config)
+            assertSame(serializable, override.condition.config)
+        }
+        val overrides = serializable.asConfig().overrides
+        assertEquals(2, overrides.size)
+        assertEquals(Level.TRACE, overrides[0].level)
+        assertEquals(false, overrides[0].enableState)
+        assertTrue(overrides[0].condition(Logger("service.worker"), Level.INFO, null))
+        assertFalse(overrides[0].condition(Logger("other"), Level.INFO, null))
+        assertNull(overrides[1].level)
+        assertEquals(true, overrides[1].enableState)
+        assertTrue(overrides[1].condition(Logger("other"), Level.INFO, null))
+        assertFalse(overrides[1].condition(Logger("service.worker"), Level.INFO, null))
+    }
+
+    /** Unknown formatter names skip only their own appender, while registered references resolve normally. */
+    @Test
+    fun `Appender conversion skips unknown formatters without dropping valid appenders`() {
+        SerializableConfig uses ConfigExtension {
+            registerProvider("core-config-test.pattern") { "{{level}} {{message}}" }
+            registerProvider("core-config-test.name") { "resolved-console" }
+        }
+        val source = Buffer()
+        source.writeString(
+            """
+            {
+              "appenders": [
+                {"type": "console", "pattern": "{{message}}", "formatter": "core-config-test.missing"},
+                {"type": "console", "pattern": "{core-config-test.pattern}", "formatter": "default", "name": "{core-config-test.name}"}
+              ]
+            }
+            """.trimIndent()
+        )
+        val appender = SerializableConfig.load(source).asConfig().appenders.single()
+        assertEquals("resolved-console", appender.name)
+        assertEquals("{{level}} {{message}}", appender.pattern)
         assertSame(Backend.defaultFormatter, appender.formatter)
     }
 }

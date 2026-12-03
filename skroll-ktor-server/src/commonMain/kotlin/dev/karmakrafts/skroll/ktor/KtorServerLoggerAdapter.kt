@@ -40,7 +40,7 @@ internal expect class KtorServerLoggerAdapter(delegate: Logger) : KtorLogger {
  *
  * Native, JavaScript, and Wasm adapters forward each severity and throwable to Skroll.
  * The JVM/Android adapter implements Ktor's SLF4J-shaped API: throwable overloads keep only
- * formatted message text, and its single-string warn and error calls currently use info severity.
+ * formatted message text. Every overload uses its corresponding severity.
  */
 @Suppress("NOTHING_TO_INLINE")
 inline fun Logger.asKtorServerLogger(): KtorLogger = KtorServerLoggerAdapter(this)

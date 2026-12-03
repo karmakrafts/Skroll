@@ -32,8 +32,8 @@ internal actual class KtorServerLoggerAdapter actual constructor(
 ) : KtorLogger {
     override fun getName(): String = delegate.context[Name]?.name ?: delegate.toString()
 
-    override fun isTraceEnabled(): Boolean = delegate.level == Level.TRACE
-    override fun isTraceEnabled(marker: Marker?): Boolean = isTraceEnabled
+    override fun isTraceEnabled(): Boolean = delegate.isEnabled && delegate.level == Level.TRACE
+    override fun isTraceEnabled(marker: Marker?): Boolean = isTraceEnabled && marker?.asSkrollMarker()?.isEnabled != false
     actual override fun trace(message: String) = delegate.trace { message }
 
     override fun trace(format: String, arg: Any?) = delegate.trace {
@@ -73,8 +73,8 @@ internal actual class KtorServerLoggerAdapter actual constructor(
             MessageFormatter.format(message, cause).message
         }
 
-    override fun isDebugEnabled(): Boolean = delegate.level <= Level.DEBUG
-    override fun isDebugEnabled(marker: Marker?): Boolean = isDebugEnabled
+    override fun isDebugEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.DEBUG
+    override fun isDebugEnabled(marker: Marker?): Boolean = isDebugEnabled && marker?.asSkrollMarker()?.isEnabled != false
     actual override fun debug(message: String) = delegate.debug { message }
 
     override fun debug(format: String, arg: Any?) = delegate.debug {
@@ -114,8 +114,8 @@ internal actual class KtorServerLoggerAdapter actual constructor(
             MessageFormatter.format(message, cause).message
         }
 
-    override fun isInfoEnabled(): Boolean = delegate.level <= Level.INFO
-    override fun isInfoEnabled(marker: Marker?): Boolean = isInfoEnabled
+    override fun isInfoEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.INFO
+    override fun isInfoEnabled(marker: Marker?): Boolean = isInfoEnabled && marker?.asSkrollMarker()?.isEnabled != false
     actual override fun info(message: String) = delegate.info { message }
 
     override fun info(format: String, arg: Any?) = delegate.info {
@@ -154,9 +154,9 @@ internal actual class KtorServerLoggerAdapter actual constructor(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isWarnEnabled(): Boolean = delegate.level <= Level.WARN
-    override fun isWarnEnabled(marker: Marker?): Boolean = isWarnEnabled
-    actual override fun warn(message: String) = delegate.info { message }
+    override fun isWarnEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.WARN
+    override fun isWarnEnabled(marker: Marker?): Boolean = isWarnEnabled && marker?.asSkrollMarker()?.isEnabled != false
+    actual override fun warn(message: String) = delegate.warn { message }
 
     override fun warn(format: String, arg: Any?) = delegate.warn {
         MessageFormatter.format(format, arg).message
@@ -194,9 +194,9 @@ internal actual class KtorServerLoggerAdapter actual constructor(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isErrorEnabled(): Boolean = delegate.level <= Level.ERROR
-    override fun isErrorEnabled(marker: Marker?): Boolean = isErrorEnabled
-    actual override fun error(message: String) = delegate.info { message }
+    override fun isErrorEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.ERROR
+    override fun isErrorEnabled(marker: Marker?): Boolean = isErrorEnabled && marker?.asSkrollMarker()?.isEnabled != false
+    actual override fun error(message: String) = delegate.error { message }
 
     override fun error(format: String, arg: Any?) = delegate.error {
         MessageFormatter.format(format, arg).message

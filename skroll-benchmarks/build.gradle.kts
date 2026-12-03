@@ -59,6 +59,11 @@ kotlin {
                 implementation(libs.kotlinx.benchmark.runtime)
             }
         }
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
     }
 }
 

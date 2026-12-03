@@ -27,13 +27,21 @@ import java.util.logging.Logger as JavaLogger
 private class JavaLoggerAdapter(
     private val delegate: Logger
 ) : JavaLogger(delegate.context[Name]?.name ?: delegate.toString(), null) {
-    override fun getLevel(): Level = delegate.level.asJavaLevel()
+    private var isOff: Boolean = false
+
+    override fun getLevel(): Level = if (isOff) Level.OFF else delegate.level.asJavaLevel()
 
     override fun setLevel(newLevel: Level?) {
-        delegate.level = newLevel?.asSkrollLevel() ?: return
+        if (newLevel == null) return
+        isOff = newLevel == Level.OFF
+        delegate.level = newLevel.asSkrollLevel()
     }
 
+    override fun isLoggable(level: Level): Boolean =
+        !isOff && level != Level.OFF && delegate.isEnabled && level.asSkrollLevel() >= delegate.level
+
     override fun log(record: LogRecord) {
+        if (!isLoggable(record.level)) return
         delegate.log(record.level.asSkrollLevel()) { record.message }
     }
 }

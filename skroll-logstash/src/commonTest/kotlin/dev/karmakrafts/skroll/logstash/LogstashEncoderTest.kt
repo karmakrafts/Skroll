@@ -88,4 +88,57 @@ class LogstashEncoderTest {
         assertEquals(42, json.getValue("answer").jsonPrimitive.int)
         listOf("message", "@version", "logger_name", "tags").forEach { assertFalse(it in json) }
     }
+
+    /** Checks provider overrides are merged before renaming and suppression, and evaluated for each event. */
+    @Test
+    fun additionalFieldsOverrideCustomAndStandardFieldsForEachEvent() {
+        val encoder = LogstashJsonEncoder(
+            customFields = mapOf("message" to JsonPrimitive("constant"), "service" to JsonPrimitive("test")),
+            fieldNames = mapOf("message" to "log", "service" to "[ignore]"),
+            additionalFields = {
+                mapOf("message" to JsonPrimitive("provided: ${it.message}"), "service" to JsonPrimitive("hidden"))
+            }
+        )
+        listOf("first", "second").forEach { message ->
+            val json = Json.parseToJsonElement(encoder.encode(event.copy(message = message)).decodeToString()).jsonObject
+            assertEquals("provided: $message", json.getValue("log").jsonPrimitive.content)
+            assertFalse("message" in json)
+            assertFalse("service" in json)
+        }
+    }
+
+    /** Verifies caller mutations cannot change the encoder's constant fields or output-name mapping. */
+    @Test
+    fun constructorSnapshotsMutableFieldMaps() {
+        val customFields = mutableMapOf("service" to JsonPrimitive("original"))
+        val fieldNames = mutableMapOf("message" to "log")
+        val encoder = LogstashJsonEncoder(customFields, fieldNames)
+        customFields["service"] = JsonPrimitive("changed")
+        customFields["extra"] = JsonPrimitive(true)
+        fieldNames["message"] = "[ignore]"
+        fieldNames["level"] = "severity"
+
+        val json = Json.parseToJsonElement(encoder.encode(event).decodeToString()).jsonObject
+        assertEquals("original", json.getValue("service").jsonPrimitive.content)
+        assertEquals(event.message, json.getValue("log").jsonPrimitive.content)
+        assertEquals("INFO", json.getValue("level").jsonPrimitive.content)
+        listOf("message", "extra", "severity").forEach { assertFalse(it in json) }
+    }
+
+    /** Checks colliding output names retain the last field value rather than emitting duplicate JSON keys. */
+    @Test
+    fun lastFieldWinsWhenRenamedFieldsCollide() {
+        val encoder = LogstashJsonEncoder(
+            customFields = linkedMapOf("first" to JsonPrimitive(1), "second" to JsonPrimitive(2)),
+            fieldNames = mapOf("first" to "shared", "second" to "shared"),
+            lineSeparator = ""
+        )
+        val encoded = encoder.encode(event).decodeToString()
+        val json = Json.parseToJsonElement(encoded).jsonObject
+        assertEquals(2, json.getValue("shared").jsonPrimitive.int)
+        assertFalse("first" in json)
+        assertFalse("second" in json)
+        assertTrue(encoded.endsWith('}'))
+        assertEquals(1, Regex("\"shared\":").findAll(encoded).count())
+    }
 }

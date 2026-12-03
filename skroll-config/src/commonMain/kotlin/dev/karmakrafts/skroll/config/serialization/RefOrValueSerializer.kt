@@ -41,8 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * and mixed literal/reference text. Doubled braces are retained as literal text.
  *
  * Template argument parsing recognizes single-quoted strings and `<prefix.name>` built-in tokens,
- * splitting at every comma even inside quoted strings. The current built-in validation requires
- * parentheses within the argument, so ordinary built-in tokens fail decoding. Argument encoding
+ * splitting at every comma even inside quoted strings. Argument encoding
  * writes resolved values as unquoted text, so argument syntax is not guaranteed to round-trip.
  *
  * @param T wrapped value type.
@@ -202,7 +201,7 @@ class RefOrValueSerializer<T>(
             TEMPLATE_PARAM_BUILTIN_BEGIN in s && TEMPLATE_PARAM_BUILTIN_END in s -> {
                 check(s.count { c -> c == TEMPLATE_PARAM_BUILTIN_BEGIN } == 1) { "Malformed template parameter builtin: $s" }
                 check(s.count { c -> c == TEMPLATE_PARAM_BUILTIN_END } == 1) { "Malformed template parameter builtin: $s" }
-                check(s.indexOf(TEMPLATE_PARAM_BEGIN) < s.indexOf(TEMPLATE_PARAM_END)) { "Malformed template parameter builtin: $s" }
+                check(s.indexOf(TEMPLATE_PARAM_BUILTIN_BEGIN) < s.indexOf(TEMPLATE_PARAM_BUILTIN_END)) { "Malformed template parameter builtin: $s" }
                 val refString =
                     s.substringAfter(TEMPLATE_PARAM_BUILTIN_BEGIN).substringBeforeLast(TEMPLATE_PARAM_BUILTIN_END)
                 val (prefix, name) = refString.split(TEMPLATE_PARAM_BUILTIN_DELIMITER)

@@ -29,8 +29,7 @@ import org.slf4j.Logger as Slf4jLogger
  * Exposes a Skroll logger through SLF4J, formatting parameterized messages with [MessageFormatter].
  *
  * Marker overloads convert their marker to Skroll. Throwable overloads use message formatting
- * rather than forwarding a separate throwable. The single-string `warn` and `error` overloads
- * currently log at info level; other overloads use their corresponding severity.
+ * rather than forwarding a separate throwable. All overloads use their corresponding severity.
  *
  * @property delegate Skroll logger used for level checks, naming, and message delivery.
  */
@@ -39,8 +38,8 @@ open class Skroll2Slf4jLoggerAdapter(
 ) : Slf4jLogger {
     override fun getName(): String = delegate.context[Name]?.name ?: delegate.toString()
 
-    override fun isTraceEnabled(): Boolean = delegate.level == Level.TRACE
-    override fun isTraceEnabled(marker: Marker?): Boolean = isTraceEnabled
+    override fun isTraceEnabled(): Boolean = delegate.isEnabled && delegate.level == Level.TRACE
+    override fun isTraceEnabled(marker: Marker?): Boolean = isTraceEnabled && marker?.asSkrollMarker()?.isEnabled != false
     override fun trace(message: String) = delegate.trace { message }
 
     override fun trace(format: String, arg: Any?) = delegate.trace {
@@ -79,8 +78,8 @@ open class Skroll2Slf4jLoggerAdapter(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isDebugEnabled(): Boolean = delegate.level <= Level.DEBUG
-    override fun isDebugEnabled(marker: Marker?): Boolean = isDebugEnabled
+    override fun isDebugEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.DEBUG
+    override fun isDebugEnabled(marker: Marker?): Boolean = isDebugEnabled && marker?.asSkrollMarker()?.isEnabled != false
     override fun debug(message: String) = delegate.debug { message }
 
     override fun debug(format: String, arg: Any?) = delegate.debug {
@@ -119,8 +118,8 @@ open class Skroll2Slf4jLoggerAdapter(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isInfoEnabled(): Boolean = delegate.level <= Level.INFO
-    override fun isInfoEnabled(marker: Marker?): Boolean = isInfoEnabled
+    override fun isInfoEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.INFO
+    override fun isInfoEnabled(marker: Marker?): Boolean = isInfoEnabled && marker?.asSkrollMarker()?.isEnabled != false
     override fun info(message: String) = delegate.info { message }
 
     override fun info(format: String, arg: Any?) = delegate.info {
@@ -159,9 +158,9 @@ open class Skroll2Slf4jLoggerAdapter(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isWarnEnabled(): Boolean = delegate.level <= Level.WARN
-    override fun isWarnEnabled(marker: Marker?): Boolean = isWarnEnabled
-    override fun warn(message: String) = delegate.info { message }
+    override fun isWarnEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.WARN
+    override fun isWarnEnabled(marker: Marker?): Boolean = isWarnEnabled && marker?.asSkrollMarker()?.isEnabled != false
+    override fun warn(message: String) = delegate.warn { message }
 
     override fun warn(format: String, arg: Any?) = delegate.warn {
         MessageFormatter.format(format, arg).message
@@ -199,9 +198,9 @@ open class Skroll2Slf4jLoggerAdapter(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun isErrorEnabled(): Boolean = delegate.level <= Level.ERROR
-    override fun isErrorEnabled(marker: Marker?): Boolean = isErrorEnabled
-    override fun error(message: String) = delegate.info { message }
+    override fun isErrorEnabled(): Boolean = delegate.isEnabled && delegate.level <= Level.ERROR
+    override fun isErrorEnabled(marker: Marker?): Boolean = isErrorEnabled && marker?.asSkrollMarker()?.isEnabled != false
+    override fun error(message: String) = delegate.error { message }
 
     override fun error(format: String, arg: Any?) = delegate.error {
         MessageFormatter.format(format, arg).message

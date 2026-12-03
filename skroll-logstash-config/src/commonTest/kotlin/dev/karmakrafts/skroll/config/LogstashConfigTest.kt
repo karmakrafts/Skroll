@@ -25,6 +25,7 @@ import dev.karmakrafts.skroll.api.logger.Logger
 import dev.karmakrafts.skroll.backend.DefaultBackend
 import dev.karmakrafts.skroll.config.appender.LogstashAppender
 import dev.karmakrafts.skroll.config.extension.ConfigExtension
+import dev.karmakrafts.skroll.config.serialization.RefOrValue.TemplateRef
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import dev.karmakrafts.skroll.logstash.LogstashConfig
 import dev.karmakrafts.skroll.logstash.LogstashDestination
@@ -36,6 +37,7 @@ import kotlinx.io.Buffer
 import kotlinx.io.writeString
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -208,6 +210,73 @@ class LogstashConfigTest {
             LogstashEvent(Instant.fromEpochMilliseconds(0), Logger("test"), "test", Level.INFO, "ä 🌍", "tag")
         ).decodeToString().trimEnd()
     ).jsonObject
+
+    /** Resolves template-backed map containers and their nested values against the same owning configuration. */
+    @Test
+    fun `Encoder templates resolve nested maps values and framing with configuration context`() {
+        val resolved = mutableSetOf<String>()
+        SerializableConfig uses ConfigExtension {
+            registerTemplateProvider("stash-nested-test") { name ->
+                assertEquals(Level.DEBUG, level.resolve())
+                resolved += name
+                when (name) {
+                    "fields" -> mapOf(
+                        "service" to TemplateRef<JsonElement>("stash-nested-test", "service"),
+                        "count" to Value(JsonPrimitive(7))
+                    )
+                    "names" -> mapOf(
+                        "message" to TemplateRef<String>("stash-nested-test", "text"),
+                        "@version" to Value("[ignore]")
+                    )
+                    "service" -> JsonPrimitive("nested-service")
+                    "text" -> "body"
+                    "separator" -> "\r\n"
+                    else -> error("Unexpected template $name")
+                }
+            }
+        }
+        val source = Buffer()
+        source.writeString(
+            """
+            {
+              "level": "DEBUG",
+              "appenders": [{
+                "type": "logstash",
+                "destinations": ["localhost"],
+                "encoder": {
+                  "custom_fields": "{stash-nested-test:fields}",
+                  "field_names": "{stash-nested-test:names}",
+                  "line_separator": "{stash-nested-test:separator}"
+                }
+              }]
+            }
+            """.trimIndent()
+        )
+        val appender = assertIs<LogstashAppender>(SerializableConfig.load(source).appenders.single())
+        val encoder = appender.encoder.resolveTemplate(appender.config).asEncoder(appender.config)
+        val output = encoder.encode(
+            LogstashEvent(Instant.fromEpochMilliseconds(0), Logger("test"), null, Level.INFO, "ä 🌍", null)
+        ).decodeToString()
+        assertTrue(output.endsWith("\r\n"))
+        val fields = Json.parseToJsonElement(output.removeSuffix("\r\n")).jsonObject
+        assertEquals(JsonPrimitive("nested-service"), fields["service"])
+        assertEquals(JsonPrimitive(7), fields["count"])
+        assertEquals(JsonPrimitive("ä 🌍"), fields["body"])
+        assertFalse("message" in fields)
+        assertFalse("@version" in fields)
+        assertEquals(setOf("fields", "names", "service", "text", "separator"), resolved)
+    }
+
+    /** Missing references in nested custom fields must fail instead of silently becoming literal JSON. */
+    @Test
+    fun `Unknown encoder field templates fail during encoder conversion`() {
+        val appender = load(
+            """"destinations": ["localhost"],
+                "encoder": {"custom_fields": {"service": "{stash-encoder-missing:service}"}}"""
+        )
+        val failure = assertFailsWith<IllegalStateException> { encoded(appender) }
+        assertTrue(failure.message.orEmpty().contains("stash-encoder-missing:service"))
+    }
 
     /** Checks structured custom values, field renaming and omission, Unicode text, and CRLF output framing. */
     @Test

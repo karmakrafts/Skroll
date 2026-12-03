@@ -23,6 +23,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -94,6 +96,59 @@ class LogstashConfigurationTest {
         val expected = List(30) { first.selectDestination(3, -1, null) }
         assertEquals(expected, List(30) { second.selectDestination(3, -1, null) })
         assertEquals(setOf(0, 1, 2), expected.toSet())
+    }
+
+    /** Checks every lifecycle timeout rejects infinity and preserves its documented zero boundary. */
+    @Test
+    fun timeoutValidationDistinguishesDisabledLimitsFromPositiveIntervals() {
+        val config = config()
+        listOf((-1).seconds, Duration.INFINITE, -Duration.INFINITE).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException> { config.copy(connectionTimeout = invalid) }
+            assertFailsWith<IllegalArgumentException> { config.copy(writeTimeout = invalid) }
+            assertFailsWith<IllegalArgumentException> { config.copy(shutdownGracePeriod = invalid) }
+        }
+        listOf(Duration.ZERO, (-1).seconds, Duration.INFINITE, -Duration.INFINITE).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException> { config.copy(reconnectionDelay = invalid) }
+            assertFailsWith<IllegalArgumentException> { config.copy(keepAliveDuration = invalid) }
+            assertFailsWith<IllegalArgumentException> { config.copy(flushTimeout = invalid) }
+        }
+        val disabled = config.copy(
+            connectionTimeout = Duration.ZERO, writeTimeout = Duration.ZERO, shutdownGracePeriod = Duration.ZERO
+        )
+        assertEquals(Duration.ZERO, disabled.connectionTimeout)
+        assertEquals(Duration.ZERO, disabled.writeTimeout)
+        assertEquals(Duration.ZERO, disabled.shutdownGracePeriod)
+        assertEquals(Duration.INFINITE, config.copy(appendTimeout = Duration.INFINITE).appendTimeout)
+        assertEquals((-1).seconds, config.copy(appendTimeout = (-1).seconds).appendTimeout)
+    }
+
+    /** Checks all built-in strategies reject invalid connection lifetimes at construction. */
+    @Test
+    fun strategiesValidateConnectionLifetimeBoundaries() {
+        listOf(Duration.ZERO, (-1).seconds, Duration.INFINITE, -Duration.INFINITE).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException> { PreferPrimaryStrategy(secondaryConnectionTTL = invalid) }
+            assertFailsWith<IllegalArgumentException> { RoundRobinStrategy(invalid) }
+            assertFailsWith<IllegalArgumentException> { RandomDestinationStrategy(invalid) }
+        }
+        listOf((-1).seconds, Duration.INFINITE, -Duration.INFINITE).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException> { PreferPrimaryStrategy(minConnectionTimeBeforePrimary = invalid) }
+        }
+        val primary = PreferPrimaryStrategy(minConnectionTimeBeforePrimary = Duration.ZERO)
+        assertEquals(0, primary.selectDestination(3, 1, Duration.ZERO))
+        assertEquals(null, RoundRobinStrategy().connectionTTL(0))
+        assertEquals(null, RandomDestinationStrategy().connectionTTL(0))
+    }
+
+    /** Verifies heartbeat arrays use content equality and hashing, including null versus empty payloads. */
+    @Test
+    fun configurationEqualityUsesHeartbeatContents() {
+        val config = config().copy(keepAliveBytes = byteArrayOf(0, 1, -1))
+        val copy = config.copy(keepAliveBytes = byteArrayOf(0, 1, -1))
+        assertEquals(config, copy)
+        assertEquals(config.hashCode(), copy.hashCode())
+        assertEquals(1, setOf(config, copy).size)
+        assertNotEquals(config, config.copy(keepAliveBytes = byteArrayOf(0, 1)))
+        assertNotEquals(config.copy(keepAliveBytes = null), config.copy(keepAliveBytes = byteArrayOf()))
     }
 
     private val destinations = listOf(LogstashDestination("localhost"))

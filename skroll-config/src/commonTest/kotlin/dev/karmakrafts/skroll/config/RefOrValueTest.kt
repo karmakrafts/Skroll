@@ -18,6 +18,7 @@
 
 package dev.karmakrafts.skroll.config
 
+import dev.karmakrafts.skroll.api.logger.Level
 import dev.karmakrafts.skroll.config.serialization.RefOrValue
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.LerpedString
 import dev.karmakrafts.skroll.config.serialization.RefOrValue.Ref
@@ -26,6 +27,7 @@ import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 /** Regression coverage for reference classification, interpolation, and quoted template arguments. */
@@ -62,5 +64,23 @@ class RefOrValueTest {
         assertEquals("templates", template.prefix)
         assertEquals("example", template.name)
         assertEquals(listOf(Value("a}b")), template.parameters)
+    }
+
+    /** Resolves angle-bracket builtins rather than requiring parentheses inside each argument. */
+    @Test
+    fun `Builtin enum template arguments resolve while decoding`() {
+        val value = Json.decodeFromString<RefOrValue<String>>(""""{templates:example(<Level.INFO>, <Level.ERROR>)}"""")
+        val template = assertIs<TemplateRef<String>>(value)
+        assertEquals("templates", template.prefix)
+        assertEquals("example", template.name)
+        assertEquals(listOf(Value(Level.INFO), Value(Level.ERROR)), template.parameters)
+    }
+
+    /** Rejects angle-bracket tokens with the closing delimiter before the opening delimiter. */
+    @Test
+    fun `Reversed builtin delimiters are rejected`() {
+        assertFailsWith<IllegalStateException> {
+            Json.decodeFromString<RefOrValue<String>>(""""{templates:example(>Level.INFO<)}"""")
+        }
     }
 }

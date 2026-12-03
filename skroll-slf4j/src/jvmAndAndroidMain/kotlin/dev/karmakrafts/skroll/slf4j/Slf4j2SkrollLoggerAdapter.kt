@@ -44,14 +44,14 @@ internal class Slf4j2SkrollLoggerAdapter(
 
     private val appender: FakeAppender = FakeAppender( // @formatter:off
         name = delegate.name,
-        pattern = config.appenders.first().pattern,
+        pattern = config.appenders.firstOrNull()?.pattern ?: "{{message}}",
         formatter = Formatter.default
     ) // @formatter:on
 
     override fun log(level: Level, message: MessageProvider) = log(null, level, message)
 
     override fun log(marker: Marker?, level: Level, message: MessageProvider) {
-        if (level < this.level || marker?.isEnabled == false) return
+        if (!isEnabled || level < this.level || marker?.isEnabled == false) return
         val messageContent = message(this) ?: "null"
         val timestamp = System.now().toLocalDateTime(TimeZone.currentSystemDefault())
         val formattedMessage = Formatter.default(this, appender, level, messageContent, marker, timestamp)

@@ -512,6 +512,77 @@ class LogstashAppenderTest {
         assertEquals(1, appender.droppedEventCount)
     }
 
+    /** Checks batches use UTF-8 byte lengths, retain whole oversized events, and report individual event sizes. */
+    @Test
+    fun batchingUsesEncodedBytesAndDoesNotSplitOversizedEvents() = runTest {
+        val socket = RecordingSocket()
+        val sent = mutableListOf<Pair<String, Int>>()
+        val appender = LogstashAppender(
+            config(socket).copy(writeBufferSize = 6, listeners = listOf(object : LogstashListener {
+                override fun eventSent(event: LogstashEvent, byteCount: Int) {
+                    sent += event.message to byteCount
+                }
+            })), plain
+        )
+        try {
+            listOf("ä", "ä", "🌍🌍", "z", "🌍").forEach { appender.append(logger, Level.INFO, it, null) }
+            appender.flushSuspend()
+            assertEquals(listOf("ä\nä\n", "🌍🌍\n", "z\n", "🌍\n"), socket.writes)
+            assertEquals(listOf("ä" to 3, "ä" to 3, "🌍🌍" to 9, "z" to 2, "🌍" to 5), sent)
+            assertEquals(0, appender.droppedEventCount)
+        }
+        finally {
+            appender.stopSuspend()
+        }
+    }
+
+    /** Verifies later caller mutations cannot change destinations, listeners, or the raw heartbeat payload. */
+    @Test
+    fun constructionSnapshotsMutableTransportSettings() = runTest {
+        val socket = RecordingSocket()
+        val destinations = mutableListOf(LogstashDestination("original"))
+        val connected = mutableListOf<String>()
+        val sent = mutableListOf<String>()
+        val listeners = mutableListOf<LogstashListener>(object : LogstashListener {
+            override fun connectionOpened(destination: LogstashDestination) {
+                connected += destination.host
+            }
+
+            override fun eventSent(event: LogstashEvent, byteCount: Int) {
+                sent += event.message
+            }
+        })
+        val heartbeat = "RAW\n".encodeToByteArray()
+        val appender = LogstashAppender(
+            config(socket).copy(
+                destinations = destinations,
+                listeners = listeners,
+                keepAliveDuration = 10.milliseconds,
+                keepAliveMessage = "not raw",
+                keepAliveBytes = heartbeat
+            ), plain, autoStart = false
+        )
+        destinations.clear()
+        listeners.clear()
+        heartbeat.fill(0)
+        try {
+            appender.start()
+            appender.start()
+            runCurrent()
+            advanceTimeBy(10)
+            runCurrent()
+            assertEquals(listOf("original"), connected)
+            assertEquals(listOf("RAW\n"), socket.writes)
+            appender.appendSuspend(logger, Level.INFO, "accepted", null)
+            appender.flushSuspend()
+            assertEquals(listOf("accepted"), sent)
+            assertEquals(listOf("RAW\n", "accepted\n"), socket.writes)
+        }
+        finally {
+            appender.stopSuspend()
+        }
+    }
+
     private fun TestScope.config(socket: RecordingSocket) = LogstashConfig(
         destinations = listOf(LogstashDestination("localhost")),
         socketFactory = LogstashSocketFactory { _, _ -> socket },
