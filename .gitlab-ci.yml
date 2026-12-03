@@ -17,7 +17,7 @@ stages:
 variables:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
   FF_USE_FASTZIP: "true"
-  DOCS_URL: "https://docs.karmakrafts.dev/karbide-core"
+  DOCS_URL: "https://docs.karmakrafts.dev/skroll-api"
 
 # ------------------------------ Conditions
 
@@ -72,7 +72,7 @@ update_changelog:
       git config user.email "kodeebot@karmakrafts.dev"
       git add CHANGELOG.md
       git commit -m "[skip-ci] Update changelog for next release"
-      git push https://gitlab-ci-token:${CI_PUSH_TOKEN}@git.karmakrafts.dev/kk/karbide.git
+      git push https://gitlab-ci-token:${CI_PUSH_TOKEN}@git.karmakrafts.dev/kk/skroll.git
       cd ..
       rm -rf update-changelog
   tags:
@@ -118,7 +118,7 @@ test:android:arm64:
     when: always
     reports:
       junit:
-        - karbide-core/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
+        - skroll-core/build/outputs/androidTest-results/managedDevice/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -132,14 +132,14 @@ test:linux:amd64:
   script:
     - ./gradlew clean linuxX64Test linuxArm64TestBinaries jvmTest --stacktrace
   artifacts:
-    name: "karbide-tests-$CI_COMMIT_REF_SLUG"
+    name: "skroll-tests-$CI_COMMIT_REF_SLUG"
     when: always
     paths:
-      - karbide-core/build/bin/linuxArm64/debugTest/test.kexe
+      - skroll-core/build/bin/linuxArm64/debugTest/test.kexe
     expire_in: 1 days
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - shell
@@ -156,13 +156,13 @@ test:linux:arm64:
     - *if-merge-request
     - *if-main
   script:
-    - chmod +x karbide-core/build/bin/linuxArm64/debugTest/test.kexe
-    - ./gradlew karbide-core:linuxArm64StandaloneTest jvmTest --stacktrace
+    - chmod +x skroll-core/build/bin/linuxArm64/debugTest/test.kexe
+    - ./gradlew skroll-core:linuxArm64StandaloneTest jvmTest --stacktrace
   artifacts:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - linux
     - docker
@@ -180,7 +180,7 @@ test:macos:arm64:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -197,7 +197,7 @@ test:ios:arm64:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -214,7 +214,7 @@ test:tvos:arm64:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -231,7 +231,7 @@ test:watchos:arm64:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -248,7 +248,7 @@ test:windows:amd64:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - windows
     - amd64
@@ -265,7 +265,7 @@ test:js:browser:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -282,7 +282,7 @@ test:wasm:browser:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -299,7 +299,7 @@ test:js:node:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -316,7 +316,7 @@ test:wasm:node:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -333,7 +333,7 @@ test:wasi:wasmtime:
     when: always
     reports:
       junit:
-        - karbide-core/build/test-results/**/TEST-*.xml
+        - skroll-core/build/test-results/**/TEST-*.xml
   tags:
     - macos
     - arm64
@@ -402,7 +402,7 @@ release:github:
     - *if-release
   variables:
     GITHUB_API: "https://api.github.com"
-    GITHUB_REPO: "karmakrafts/karbide"
+    GITHUB_REPO: "karmakrafts/skroll"
     CHANGELOG_URL: "$CI_PROJECT_URL/-/blob/$CI_COMMIT_TAG/CHANGELOG.md"
     GITLAB_RELEASE_URL: "$CI_PROJECT_URL/-/releases/$CI_COMMIT_TAG"
   script:
