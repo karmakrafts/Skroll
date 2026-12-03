@@ -1,45 +1,74 @@
 [versions]
 
 java = "17"
-
 androidGradle = "9.5.3" # https://developer.android.com/reference/tools/gradle-api
-skroll = "2.0.0"
-kotlin = "2.5.0-RC2" # https://github.com/JetBrains/kotlin/releases
-kotlinxIo = "0.9.3" # https://github.com/Kotlin/kotlinx-io/releases
-kotlinxCoroutines = "1.11.0"
-kotlinxDateTime = "0.8.0"
-dokka = "2.3.0" # https://github.com/Kotlin/dokka/releases
-karmaConventions = "1.23.0.329-SNAPSHOT" # https://github.com/karmakrafts/karma-conventions/tags
-annotations = "26.1.0"
 
-# karbide-benchmarks
+skroll = "2.0.0"
+kotlin = "2.5.0" # https://github.com/JetBrains/kotlin/releases
+kotlinxIo = "0.9.3" # https://github.com/Kotlin/kotlinx-io/releases
+kotlinxCoroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
+kotlinxDateTime = "0.8.0" # https://github.com/Kotlin/kotlinx-datetime/releases
+kotlinxAtomicfu = "0.33.0" # https://github.com/Kotlin/kotlinx-atomicfu/releases
+kotlinxSerialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization/releases
+kotlinBrowser = "2026.11.5" # https://github.com/JetBrains/kotlin-wrappers/releases
+dokka = "2.3.0" # https://github.com/Kotlin/dokka/releases
+annotations = "26.1.0" # https://github.com/JetBrains/java-annotations/releases
+ktor = "3.6.2" # https://github.com/ktorio/ktor/releases
+karmaConventions = "1.23.0" # https://github.com/karmakrafts/karma-conventions/releases
+ktls = "1.0.0" # https://github.com/karmakrafts/ktls/releases
+filament = "2.4.0" # https://github.com/karmakrafts/filament/releases
+ksp =  "2.3.14" # https://github.com/google/ksp/releases
+
+sfl4j = "2.0.20" # https://github.com/qos-ch/slf4j/releases
+autoService = "1.1.1" # https://github.com/google/auto/releases
+autoServiceKsp = "1.2.0" # https://github.com/ZacSweers/auto-service-ksp/releases
+
+# skroll-benchmarks
 
 kotlinxBenchmark = "0.6.0-rc2" # https://github.com/Kotlin/kotlinx-benchmark/releases
-jmh = "1.37" # https://github.com/openjdk/jmh/tags
 
 [libraries]
 
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-wrappers-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser", version.ref = "kotlinBrowser" }
 kotlinx-io-bytestring = { module = "org.jetbrains.kotlinx:kotlinx-io-bytestring", version.ref = "kotlinxIo" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinxIo" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDateTime" }
+kotlinx-atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "kotlinxAtomicfu" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-network = { module = "io.ktor:ktor-network", version.ref = "ktor" }
+ktor-network-tls = { module = "io.ktor:ktor-network-tls", version.ref = "ktor" }
+ktor-network-tls-certificates = { module = "io.ktor:ktor-network-tls-certificates", version.ref = "ktor" }
+
+ktls-core = { module = "dev.karmakrafts.ktls:ktls-core", version.ref = "ktls" }
+filament-core = { module = "dev.karmakrafts.filament:filament-core", version.ref = "filament" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "sfl4j" }
+
+autoService-ksp = { module = "dev.zacsweers.autoservice:auto-service-ksp", version.ref = "autoServiceKsp" }
+autoService-annotations = { module = "com.google.auto.service:auto-service-annotations", version.ref = "autoService" }
 
 annotations = { module = "org.jetbrains:annotations", version.ref = "annotations" }
 
-# karbide-benchmarks
+# skroll-benchmarks
 
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-benchmark-runtime = { module = "org.jetbrains.kotlinx:kotlinx-benchmark-runtime", version.ref = "kotlinxBenchmark" }
-jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
 
 [plugins]
 
 android-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "androidGradle" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 karmaConventions = { id = "dev.karmakrafts.conventions.karma-conventions", version.ref = "karmaConventions" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 
-# karbide-benchmarks
+# skroll-benchmarks
 
 kotlinx-benchmark = { id = "org.jetbrains.kotlinx.benchmark", version.ref = "kotlinxBenchmark" }
