@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.0.0]
+
 **Big 2.0 release after ownership/project change.**
 
 ### Changed
