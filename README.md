@@ -1,7 +1,7 @@
 # 📜 Skroll
 
-[![](https://git.karmakrafts.dev/kk/karbide/badges/master/pipeline.svg)](https://git.karmakrafts.dev/kk/karbide/-/pipelines)
-[![](https://img.shields.io/badge/documentation-black?logo=kotlin)](https://docs.karmakrafts.dev/karbide-core)
+[![](https://git.karmakrafts.dev/kk/skroll/badges/master/pipeline.svg)](https://git.karmakrafts.dev/kk/skroll/-/pipelines)
+[![](https://img.shields.io/badge/documentation-black?logo=kotlin)](https://docs.karmakrafts.dev/skroll-core)
 
 ![](https://img.shields.io/badge/-JVM-blue?logo=kotlin&labelColor=black)
 ![](https://img.shields.io/badge/-Android-green?logo=kotlin&labelColor=black)
@@ -12,8 +12,8 @@
 
 | Release | Kotlin |
 |----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo.maven.apache.org%2Fmaven2%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/karbide/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
-| [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/karbide/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
+| [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo.maven.apache.org%2Fmaven2%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/skroll/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
+| [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/skroll/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
 
 A lightweight logging facade and rich implementation for Kotlin Multiplatform.    
 The official spiritual successor to Lognity.
