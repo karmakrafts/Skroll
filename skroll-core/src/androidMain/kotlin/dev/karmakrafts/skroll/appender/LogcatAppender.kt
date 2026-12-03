@@ -1,5 +1,7 @@
 /*
- * Copyright 2025 Karma Krafts & associates
+ * Copyright 2025 - 2026 Karma Krafts
+ * Copyright 2026 connect2x GmbH
+ * Copyright 2026 Karma Krafts
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,20 +19,34 @@
 package dev.karmakrafts.skroll.appender
 
 import android.util.Log
-import dev.karmakrafts.skroll.LogLevel
-import dev.karmakrafts.skroll.LogMarker
-import dev.karmakrafts.skroll.Logger
-import dev.karmakrafts.skroll.ansi.toAnsi
-import dev.karmakrafts.skroll.format.LogFormatter
+import dev.karmakrafts.skroll.api.ansi.toAnsi
+import dev.karmakrafts.skroll.api.appender.Filter
+import dev.karmakrafts.skroll.api.format.Formatter
+import dev.karmakrafts.skroll.api.logger.Level
+import dev.karmakrafts.skroll.api.logger.Logger
+import dev.karmakrafts.skroll.api.marker.Marker
 import dev.karmakrafts.skroll.util.logcatLevel
 
-internal class LogcatAppender( // @formatter:off
+/**
+ * Appender that writes log messages to Android's Logcat.
+ *
+ * It maps Lognity's [Level] to Android's [Log] levels and uses the [Marker] name
+ * (if present) as the Logcat tag. ANSI escape sequences are stripped from the
+ * message before writing.
+ *
+ * @property pattern The formatting pattern string used by this appender.
+ * @property formatter The formatter that produces the final message from [pattern].
+ * @property filter A filter that decides whether a given message should be written.
+ * @property name Optional name for this appender.
+ */
+class LogcatAppender( // @formatter:off
     override val pattern: String,
-    override val formatter: LogFormatter,
-    private val filter: LogFilter
-) : LogAppender { // @formatter:on
-    override fun append(logger: Logger, level: LogLevel, message: String, marker: LogMarker?) {
-        if (!filter(level, message, marker)) return
+    override val formatter: Formatter,
+    override val filter: Filter,
+    override val name: String? = null
+) : AbstractAppender() { // @formatter:on
+    override fun append(logger: Logger, level: Level, message: String, marker: Marker?) {
+        if (!filter(logger, level, message, marker)) return
         Log.println(level.logcatLevel, marker?.name, message.toAnsi().cleanString())
     }
 }

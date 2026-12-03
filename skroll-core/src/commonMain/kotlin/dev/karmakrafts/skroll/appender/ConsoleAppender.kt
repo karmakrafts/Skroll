@@ -1,5 +1,7 @@
 /*
- * Copyright 2025 Karma Krafts & associates
+ * Copyright 2025 - 2026 Karma Krafts
+ * Copyright 2026 connect2x GmbH
+ * Copyright 2026 Karma Krafts
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,25 +18,28 @@
 
 package dev.karmakrafts.skroll.appender
 
-import dev.karmakrafts.filament.Mutex
-import dev.karmakrafts.filament.guarded
-import dev.karmakrafts.skroll.LogLevel
-import dev.karmakrafts.skroll.LogMarker
-import dev.karmakrafts.skroll.Logger
-import dev.karmakrafts.skroll.format.LogFormatter
+import dev.karmakrafts.skroll.api.appender.Filter
+import dev.karmakrafts.skroll.api.format.Formatter
+import dev.karmakrafts.skroll.api.logger.Level
+import dev.karmakrafts.skroll.api.logger.Logger
+import dev.karmakrafts.skroll.api.marker.Marker
 
-@PublishedApi
-internal class ConsoleAppender( // @formatter:off
+/**
+ * Appender that prints formatted log messages to the standard output.
+ *
+ * @param pattern Defines the format template interpreted by the provided [formatter].
+ * @param formatter Renders the final message string from a log event.
+ * @param filter Decides whether a log event should be emitted at all.
+ * @property name Optional name for this appender.
+ */
+open class ConsoleAppender( // @formatter:off
     override val pattern: String,
-    override val formatter: LogFormatter,
-    private val filter: LogFilter
-) : LogAppender { // @formatter:on
-    private val mutex: Mutex = Mutex()
-
-    override fun append(logger: Logger, level: LogLevel, message: String, marker: LogMarker?) {
-        if (!filter(level, message, marker)) return
-        mutex.guarded {
-            println(formatter.transform(logger, level, message, marker, pattern))
-        }
+    override val formatter: Formatter,
+    override val filter: Filter,
+    override val name: String? = null
+) : AbstractAppender() { // @formatter:on
+    override fun append(logger: Logger, level: Level, message: String, marker: Marker?) {
+        if (!filter(logger, level, message, marker)) return
+        println(message)
     }
 }

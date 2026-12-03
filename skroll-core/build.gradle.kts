@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 Karma Krafts & associates
+ * Copyright 2026 Karma Krafts
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,91 +15,125 @@
  */
 
 import dev.karmakrafts.conventions.configureJava
+import dev.karmakrafts.conventions.dokka.configureDokka
+import dev.karmakrafts.conventions.dokka.withJava
+import dev.karmakrafts.conventions.dokka.withKotlin
+import dev.karmakrafts.conventions.dokka.withKotlinxCoroutines
+import dev.karmakrafts.conventions.dokka.withKotlinxDateTime
+import dev.karmakrafts.conventions.dokka.withKotlinxIo
+import dev.karmakrafts.conventions.kotlin.defaultCompilerOptions
+import dev.karmakrafts.conventions.kotlin.withAndroidLibrary
+import dev.karmakrafts.conventions.kotlin.withBrowser
+import dev.karmakrafts.conventions.kotlin.withDefaultDeviceTests
+import dev.karmakrafts.conventions.kotlin.withDefaultHostTests
+import dev.karmakrafts.conventions.kotlin.withJvm
+import dev.karmakrafts.conventions.kotlin.withLinuxArm64StandaloneTests
+import dev.karmakrafts.conventions.kotlin.withNative
+import dev.karmakrafts.conventions.kotlin.withNodeJs
+import dev.karmakrafts.conventions.kotlin.withWasmWasi
+import dev.karmakrafts.conventions.kotlin.withWasmtime
+import dev.karmakrafts.conventions.kotlin.withWeb
 import dev.karmakrafts.conventions.setProjectInfo
-import java.time.ZonedDateTime
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.targets.jvm.tasks.KotlinJvmTest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
     alias(libs.plugins.dokka)
+    signing
+    `maven-publish`
 }
 
-configureJava(rootProject.libs.versions.java)
+configureJava(libs.versions.java)
+
+configureDokka {
+    withJava()
+    withKotlin()
+    withKotlinxIo()
+    withKotlinxCoroutines()
+    withKotlinxDateTime()
+    dependsOn(projects.skrollApi)
+}
 
 kotlin {
-    mingwX64()
-    linuxX64()
-    linuxArm64()
-    macosX64()
-    macosArm64()
-    iosX64()
-    iosArm64()
-    iosSimulatorArm64()
-    tvosX64()
-    tvosArm64()
-    tvosSimulatorArm64()
-    watchosArm32()
-    watchosArm64()
-    watchosX64()
-    watchosSimulatorArm64()
-    androidNativeX64()
-    androidNativeArm64()
-    androidNativeArm32()
-    jvm()
-    androidTarget {
-        publishLibraryVariants("release")
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
     }
-    applyDefaultHierarchyTemplate()
+    //explicitApi()
+    defaultCompilerOptions()
+    withSourcesJar()
+    withAndroidLibrary("$group.core") {
+        withDefaultHostTests()
+        withDefaultDeviceTests()
+    }
+    withNative()
+    withLinuxArm64StandaloneTests()
+    withJvm()
+    withWeb {
+        compilerOptions {
+            target = "es2020"
+        }
+        useEsModules()
+        withBrowser()
+        withNodeJs()
+    }
+    withWasmWasi {
+        @OptIn(ExperimentalWasmDsl::class) //
+        withWasmtime()
+    }
+    @OptIn(ExperimentalKotlinGradlePluginApi::class) //
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmAndAndroid") {
+                withJvm()
+                withAndroidLibrary()
+            }
+            group("nonWeb") {
+                withJvm()
+                withAndroidLibrary()
+                withNative()
+            }
+        }
+    }
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.kotlinx.io.core)
-                api(libs.kotlinx.io.bytestring)
                 api(projects.skrollApi)
-                implementation(libs.kotlinx.coroutines.core)
-                implementation(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.atomicfu)
+                implementation(libs.ktls.core)
+            }
+        }
+        named("nonWebMain") {
+            dependencies {
                 implementation(libs.filament.core)
-                implementation(libs.stately.common)
-                implementation(libs.stately.collections)
+            }
+        }
+        webMain {
+            dependencies {
+                implementation(libs.kotlin.wrappers.browser)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
             }
         }
     }
 }
 
-dokka {
-    moduleName = project.name
-    pluginsConfiguration {
-        html {
-            footerMessage = "(c) ${ZonedDateTime.now().year} Karma Krafts & associates"
-        }
-    }
-}
-
-android {
-    namespace = "$group.${rootProject.name}"
-    compileSdk = libs.versions.androidCompileSDK.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.androidMinimalSDK.get().toInt()
-    }
-}
-
-val dokkaJar by tasks.registering(Jar::class) {
-    dependsOn(tasks.dokkaGeneratePublicationHtml)
-    from(tasks.dokkaGeneratePublicationHtml.flatMap { it.outputDirectory })
-    archiveClassifier.set("javadoc")
-}
-
 tasks {
-    System.getProperty("publishDocs.root")?.let { docsDir ->
-        register("publishDocs", Copy::class) {
-            dependsOn(dokkaJar)
-            mustRunAfter(dokkaJar)
-            from(zipTree(dokkaJar.get().outputs.files.first()))
-            into(docsDir)
-        }
+    withType<KotlinJvmTest>().configureEach {
+        jvmArgs("-Xms2G", "-Xmx2G")
     }
 }
 
 publishing {
-    setProjectInfo("Skroll Core", "Lightweight logging implementation for Kotlin/Multiplatform")
+    setProjectInfo(
+        name = "Skroll Core",
+        description = "Rich logging implementation for Kotlin Multiplatform",
+        url = "https://git.karmakrafts.dev/kk/skroll"
+    )
 }
