@@ -6,7 +6,6 @@
       <element module="skroll-config-source" copyright="skroll-c2x" />
       <element module="skroll-core-source" copyright="skroll-c2x" />
       <element module="skroll-core-config-source" copyright="skroll-c2x" />
-      <element module="skroll-example-source" copyright="skroll-c2x" />
       <element module="skroll-java-logging-source" copyright="skroll-c2x" />
       <element module="skroll-ktor-client-source" copyright="skroll-c2x" />
       <element module="skroll-ktor-server-source" copyright="skroll-c2x" />
