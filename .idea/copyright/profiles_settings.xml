@@ -1,0 +1,19 @@
+<component name="CopyrightManager">
+  <settings default="skroll">
+    <module2copyright>
+      <element module="skroll-api-source" copyright="skroll-c2x" />
+      <element module="skroll-benchmarks-source" copyright="skroll-c2x" />
+      <element module="skroll-config-source" copyright="skroll-c2x" />
+      <element module="skroll-core-source" copyright="skroll-c2x" />
+      <element module="skroll-core-config-source" copyright="skroll-c2x" />
+      <element module="skroll-example-source" copyright="skroll-c2x" />
+      <element module="skroll-java-logging-source" copyright="skroll-c2x" />
+      <element module="skroll-ktor-client-source" copyright="skroll-c2x" />
+      <element module="skroll-ktor-server-source" copyright="skroll-c2x" />
+      <element module="skroll-logstash-source" copyright="skroll-c2x" />
+      <element module="skroll-logstash-config-source" copyright="skroll-c2x" />
+      <element module="skroll-slf4j-source" copyright="skroll-c2x" />
+      <element module="skroll-test-source" copyright="skroll-c2x" />
+    </module2copyright>
+  </settings>
+</component>
