@@ -29,13 +29,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+/** Integration coverage for JSON defaults and conversion through the core configuration extension. */
 class CoreConfigTest {
+    /** Selects the default backend and registers the core serializable types before each test. */
     @BeforeTest
     fun setup() {
         Backend.set(DefaultBackend)
         SerializableConfig uses CoreConfigExtension
     }
 
+    /** Checks that an empty JSON object produces the default level, enabled logging, and no appenders. */
     @Test
     fun `Empty file creates default config`() {
         val emptySource = Buffer()
@@ -46,6 +49,7 @@ class CoreConfigTest {
         assertTrue(appenders.isEmpty())
     }
 
+    /** Checks that a JSON TRACE setting becomes the runtime initial level. */
     @Test
     fun `Initial level is set correctly`() {
         val source = Buffer()
@@ -60,6 +64,7 @@ class CoreConfigTest {
         assertEquals(Level.TRACE, config.initialLevel)
     }
 
+    /** Checks that explicit JSON enablement reaches the runtime configuration. */
     @Test
     fun `Initial enable state is set correctly`() {
         val source = Buffer()
@@ -74,6 +79,7 @@ class CoreConfigTest {
         assertTrue(config.initialEnableState)
     }
 
+    /** Verifies console-description conversion preserves the pattern and selects the default formatter. */
     @Test
     fun `Console appender is parsed correctly`() {
         val source = Buffer()

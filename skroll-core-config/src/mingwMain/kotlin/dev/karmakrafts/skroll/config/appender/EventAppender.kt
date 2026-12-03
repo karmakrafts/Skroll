@@ -25,12 +25,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Serializable configuration for a Windows Event Log appender.
+ * Windows JSON `winevent` description registered for the core Event Log sink.
  *
- * @property pattern The formatting pattern string.
- * @property formatter The name of the formatter to use.
- * @property filter The filter configuration.
- * @property name Optional name for this appender.
+ * @param pattern inherited message-format pattern setting.
+ * @param formatter registered formatter name used during runtime conversion.
+ * @param filter inherited entry filter, accepting all entries by default.
+ * @param name inherited optional runtime appender identifier.
  */
 @Serializable
 @SerialName("winevent")

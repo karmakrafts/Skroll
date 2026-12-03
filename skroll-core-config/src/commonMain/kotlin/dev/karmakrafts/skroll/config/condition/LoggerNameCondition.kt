@@ -28,11 +28,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Filters by the name in the logger context.
+ * JSON `logger_name` filter comparing the logger context's name, not its coroutine name or message.
+ * An absent name is passed as null to [StringConditionType]; negated comparisons accept it.
  *
- * @property condition how to evaluate the [value] against the name
- * @property value string to compare with the name
- * @property name optional name of the condition
+ * @property condition comparison resolved separately on each invocation.
+ * @property value case-sensitive operand resolved on each invocation.
+ * @param name optional inherited identifier for condition-template lookup.
  */
 @Serializable
 @SerialName("logger_name")

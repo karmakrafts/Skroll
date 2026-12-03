@@ -45,6 +45,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
+/** Covers core leaf comparisons, absent context, provider failures, and transient ownership in JSON. */
 class CoreConditionTest {
     private class TestLogger(override val context: Context = EmptyContext) : Logger {
         override val config: Config = Config {}
@@ -93,6 +94,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Checks equality and strict ordering against entry severity independently of the logger threshold. */
     @Test
     fun `Level conditions compare event level rather than logger threshold`() {
         val logger = TestLogger()
@@ -117,11 +119,13 @@ class CoreConditionTest {
         }
     }
 
+    /** Exercises each string operation against the supplied log message. */
     @Test
     fun `Message conditions apply every string comparison to the message`() {
         assertStringComparisons(TestLogger(), "prefix-middle-suffix") { type, value -> MessageCondition(type, value) }
     }
 
+    /** Distinguishes the logger-name context field from coroutine context and message text. */
     @Test
     fun `Logger name conditions use the logger name rather than coroutine name or message`() {
         val logger = TestLogger(Context {
@@ -132,6 +136,7 @@ class CoreConditionTest {
         assertStringComparisons(logger, "unrelated") { type, value -> LoggerNameCondition(type, value) }
     }
 
+    /** Distinguishes the coroutine-name context field from logger context and message text. */
     @Test
     fun `Coroutine name conditions use the coroutine name rather than logger name or message`() {
         val logger = TestLogger(Context {
@@ -142,6 +147,7 @@ class CoreConditionTest {
         assertStringComparisons(logger, "unrelated") { type, value -> CoroutineNameCondition(type, value) }
     }
 
+    /** Checks negated comparison behavior for absent names in both filters and override predicates. */
     @Test
     fun `Missing context names match only negated comparisons in filters and overrides`() {
         val withoutLoggerName = TestLogger(Context { value(CoroutineName("value")) })
@@ -186,6 +192,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Verifies empty-string matching and case sensitivity across all string-based leaf filters. */
     @Test
     fun `String conditions distinguish empty strings from missing context and are case sensitive`() {
         val positiveTypes = setOf(
@@ -210,6 +217,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Ensures each marker operation reads only its selected key or display-name field. */
     @Test
     fun `Marker comparisons distinguish keys from display names`() {
         val types = mapOf(
@@ -237,6 +245,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Checks absent-marker results, including the rejecting behavior of NOT_CONTAINS. */
     @Test
     fun `Null markers follow each comparison null semantics`() {
         val matchingTypes = setOf(
@@ -257,6 +266,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Ensures missing operation or operand providers fail rather than silently accepting an entry. */
     @Test
     fun `Leaf conditions reject unresolved operation and value references`() {
         val missing = "missing-condition-test-provider"
@@ -285,6 +295,7 @@ class CoreConditionTest {
         }
     }
 
+    /** Checks unnamed defaults and identity-preserving replacement of inherited configuration ownership. */
     @Test
     fun `Leaf conditions inherit replaceable config and default to unnamed`() {
         val conditions = stringFactories.map { it(Value(StringConditionType.EQUALS), Value("value")) } + listOf(
@@ -313,6 +324,7 @@ class CoreConditionTest {
         assertEquals("lateinit property _config has not been initialized", exception.message)
     }
 
+    /** Round-trips each leaf filter's constructor state while excluding configuration ownership. */
     @Test
     fun `Leaf condition serialization retains constructor properties but not config`() {
         val type = Value(StringConditionType.CONTAINS)

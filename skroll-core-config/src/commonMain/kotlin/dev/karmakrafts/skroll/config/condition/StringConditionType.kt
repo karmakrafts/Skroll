@@ -19,18 +19,34 @@
 package dev.karmakrafts.skroll.config.condition
 
 /**
- * All condition types that might be used by a [String] condition.
+ * Case-sensitive comparisons of a nullable input against a non-null operand.
+ * Every negated comparison accepts null; every positive comparison rejects it.
  */
 enum class StringConditionType { // @formatter:off
+    /** Input equals the complete operand. */
     EQUALS,
+    /** Input differs from the operand, including a null input. */
     NOT_EQUALS,
+    /** Non-null input contains the operand as a substring. */
     CONTAINS,
+    /** Input is null or does not contain the operand. */
     NOT_CONTAINS,
+    /** Non-null input begins with the operand. */
     STARTS_WITH,
+    /** Input is null or does not begin with the operand. */
     NOT_STARTS_WITH,
+    /** Non-null input ends with the operand. */
     ENDS_WITH,
+    /** Input is null or does not end with the operand. */
     NOT_ENDS_WITH;
 
+    /**
+     * Applies this comparison without normalizing case or treating an empty string as null.
+     *
+     * @param s input text, or null when the context value is absent.
+     * @param value complete comparison operand, prefix, suffix, or substring.
+     * @return whether the selected comparison accepts the input.
+     */
     operator fun invoke(s: String?, value: String): Boolean = when (this) {
         EQUALS -> s == value
         NOT_EQUALS -> s != value

@@ -30,13 +30,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
+/** Checks JSON-to-runtime file appender conversion on non-web targets that expose a file sink. */
 class FileAppenderConfigTest {
+    /** Selects the default backend and installs core configuration registrations before each test. */
     @BeforeTest
     fun setup() {
         Backend.set(DefaultBackend)
         SerializableConfig uses CoreConfigExtension
     }
 
+    /** Verifies pattern, path, and formatter when conversion yields a runtime file appender. */
     @Test
     fun `File appender is parsed correctly`() {
         val source = Buffer()

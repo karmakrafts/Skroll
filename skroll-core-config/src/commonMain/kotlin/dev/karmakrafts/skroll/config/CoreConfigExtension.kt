@@ -36,6 +36,12 @@ internal expect fun ConfigExtensionRegistrar.registerPlatformAppenderTypes()
 
 internal expect fun ConfigExtensionRegistrar.registerNonWebAppenderTypes()
 
+/**
+ * Registers core console appenders, platform-specific sinks, filter predicates, and logger overrides.
+ * File and rolling-file descriptions are registered on targets providing the non-web implementation,
+ * but not on web or WASI targets. Install with `SerializableConfig uses CoreConfigExtension`
+ * before configuration serializers are first accessed.
+ */
 object CoreConfigExtension : ConfigExtension {
     private fun ConfigExtensionRegistrar.registerAppenderTypes() {
         // Regular console appender which writes to stdout and stderr

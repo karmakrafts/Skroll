@@ -25,14 +25,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * File appender configuration.
+ * JSON `file` description for a fixed-path file sink on supported non-web targets.
  *
- * Writes formatted log messages to the file at [path].
- *
- * @property pattern a name/pattern used by the backend to group or identify the appender
- * @property formatter the identifier of the formatter to use (must exist in the formatter map)
- * @property path target file path where logs are written
- * @property filter optional filter that must pass for messages to be logged
+ * @param pattern inherited message-format pattern setting.
+ * @param formatter registered formatter name used during runtime conversion.
+ * @property path reference or literal specifying the target file path.
+ * @param filter inherited entry filter, accepting all entries by default.
+ * @param name inherited optional runtime appender identifier.
  */
 @Serializable
 @SerialName("file")

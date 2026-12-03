@@ -27,10 +27,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Filters by properties of the optional Marker attached to the log entry.
+ * JSON `marker` filter comparing an entry marker's key or display name, ignoring marker enablement.
+ * A missing marker supplies null for both fields; [MarkerConditionType] defines the null behavior.
  *
- * @property condition how to evaluate the [value] against marker key/name
- * @property value string to compare with marker key or name
+ * @property condition field and comparison resolved on each invocation.
+ * @property value case-sensitive operand resolved on each invocation.
+ * @param name optional inherited identifier for condition-template lookup.
  */
 @SerialName("marker")
 @Serializable

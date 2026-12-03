@@ -28,10 +28,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Condition that matches against a coroutine's name.
+ * JSON `coroutine_name` logger override predicate comparing the context's coroutine name.
+ * A missing name is null, so negated string comparisons match it. Settings resolve on each invocation.
  *
- * @property condition The comparison type to apply.
- * @property value The string value to compare against.
+ * @property condition case-sensitive string comparison operation.
+ * @property value operand compared with the context name.
  */
 @SerialName("coroutine_name")
 @Serializable

@@ -28,7 +28,9 @@ import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** JVM output regression coverage for JSON logger-name exclusions and unnamed loggers. */
 class UnnamedLoggerFilterTest {
+    /** Captures both console appenders to verify only named loggers with excluded prefixes are filtered. */
     @Test
     fun `JSON name exclusions keep unnamed loggers and reject only matching prefixes`() {
         val previousConfig = DefaultBackend.configSpec

@@ -24,6 +24,14 @@ import dev.karmakrafts.skroll.config.serialization.RefOrValue.Value
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * JSON `system_console` description selecting the core platform-specific console appender.
+ *
+ * @param pattern inherited message-format pattern setting.
+ * @param formatter registered formatter name used during runtime conversion.
+ * @param filter inherited entry filter, accepting all entries by default.
+ * @param name inherited optional runtime appender identifier.
+ */
 @Serializable
 @SerialName("system_console")
 data class SystemConsoleAppender(

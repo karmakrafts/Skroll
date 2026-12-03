@@ -27,10 +27,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Condition that matches against a [Marker].
+ * JSON `marker` logger override predicate comparing marker key or display name, not enablement.
+ * Missing markers follow [MarkerConditionType]'s null rules. Settings resolve on each invocation.
  *
- * @property condition The comparison type to apply.
- * @property value The string value to compare against.
+ * @property condition marker field and comparison operation.
+ * @property value case-sensitive operand for the selected field.
  */
 @SerialName("marker")
 @Serializable

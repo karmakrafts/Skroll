@@ -27,10 +27,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Filters by comparing the log [Level] against a reference value.
+ * JSON `level` filter comparing the entry level rather than the logger's configured threshold.
+ * The comparison and operand resolve directly on every invocation.
  *
- * @property condition comparison to apply between the current level and [value]
- * @property value the reference log level
+ * @property condition equality or strict ordering operation.
+ * @property value reference level to compare the entry against.
+ * @param name optional inherited identifier for condition-template lookup.
  */
 @SerialName("level")
 @Serializable
@@ -39,10 +41,15 @@ data class LevelCondition( // @formatter:off
     val value: RefOrValue<Level>,
     override val name: RefOrValue<String?> = Value(null)
 ) : AbstractSerializableCondition() { // @formatter:on
+    /** Comparisons between an entry's level and the configured reference level. */
     enum class Type {
+        /** Accepts only the reference level. */
         EQUALS,
+        /** Accepts every level other than the reference level. */
         NOT_EQUALS,
+        /** Accepts levels strictly below the reference in [Level] ordering. */
         BELOW,
+        /** Accepts levels strictly above the reference in [Level] ordering. */
         ABOVE
     }
 

@@ -27,10 +27,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Filters by the content of the log message string.
+ * JSON `message` filter applying a case-sensitive comparison to the supplied entry text.
+ * Operation and operand are resolved directly on each invocation, without template context.
  *
- * @property condition how to evaluate the [value] against the message
- * @property value string to compare with the message
+ * @property condition string comparison operation.
+ * @property value literal or provider-backed comparison operand.
+ * @param name optional inherited identifier for condition-template lookup.
  */
 @SerialName("message")
 @Serializable

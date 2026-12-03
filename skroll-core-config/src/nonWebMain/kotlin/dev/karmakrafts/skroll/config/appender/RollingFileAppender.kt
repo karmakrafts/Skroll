@@ -25,6 +25,21 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import dev.karmakrafts.skroll.appender.RollingFileAppender as RollingFileAppenderImpl
 
+/**
+ * JSON `rolling_file` description carrying rotation settings for the core rolling-file sink.
+ * Defaults for retention count, size, and the latest-file suffix come from the runtime appender.
+ *
+ * @param pattern inherited message-format pattern setting.
+ * @param formatter registered formatter name used during runtime conversion.
+ * @property basePath reference or literal defining the base path for generated log files.
+ * @param filter inherited entry filter, accepting all entries by default.
+ * @param name inherited optional runtime appender identifier.
+ * @property fileCount configured file-retention count, serialized as `file_count`.
+ * @property maxFileSize configured rotation size in bytes, serialized as `max_file_size`.
+ * @property useTimestamps whether generated file names include timestamps; defaults to true.
+ * @property deleteExisting whether existing log files should be deleted; defaults to false.
+ * @property latestSuffix suffix identifying the current log file, serialized as `latest_suffix`.
+ */
 @SerialName("rolling_file")
 @Serializable
 data class RollingFileAppender(
