@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="skroll-ktor-server-source" pattern="file[skroll.skroll-ktor-server*]:*//*" />
+</component>
