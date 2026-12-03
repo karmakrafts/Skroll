@@ -23,6 +23,7 @@ import org.slf4j.ILoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.Logger as Slf4jLogger
 
+/** Supplies SLF4J adapters backed by named Skroll loggers, caching adapters by logger name. */
 object SkrollSlf4jLoggerFactory : ILoggerFactory {
     private val loggers: ConcurrentHashMap<String, Skroll2Slf4jLoggerAdapter> = ConcurrentHashMap()
 

@@ -25,6 +25,11 @@ import org.slf4j.helpers.BasicMDCAdapter
 import org.slf4j.spi.MDCAdapter
 import org.slf4j.spi.SLF4JServiceProvider
 
+/**
+ * SLF4J 2.0 service provider exposing Skroll's logger and marker factories.
+ *
+ * Supplies a lazily created [BasicMDCAdapter]; no additional initialization is performed.
+ */
 @Suppress("UNUSED") // Used at runtime by ServiceLoader
 @AutoService(SLF4JServiceProvider::class) // Autowire service config
 class SkrollSlf4jServiceProvider : SLF4JServiceProvider {

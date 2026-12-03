@@ -23,6 +23,11 @@ import org.slf4j.IMarkerFactory
 import java.util.concurrent.ConcurrentHashMap
 import org.slf4j.Marker as Slf4jMarker
 
+/**
+ * Caches SLF4J marker adapters by name, each backed by a Skroll marker.
+ *
+ * Detached-marker requests use the same cache, and detaching reports success without removing entries.
+ */
 object SkrollSlf4jMarkerFactory : IMarkerFactory {
     private val markers: ConcurrentHashMap<String, Slf4jMarkerAdapter> = ConcurrentHashMap()
 

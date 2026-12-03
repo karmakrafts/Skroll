@@ -65,6 +65,12 @@ internal class Slf4j2SkrollLoggerAdapter(
     }
 }
 
+/**
+ * Returns the original Skroll delegate for a [Skroll2Slf4jLoggerAdapter], or wraps this SLF4J logger.
+ *
+ * A new wrapper uses Skroll's default level and formatter, filters by that level and marker state,
+ * and sends formatted strings to SLF4J. Fatal messages use SLF4J's error level.
+ */
 fun Slf4jLogger.asSkrollLogger(): Logger = when (this) {
     is Skroll2Slf4jLoggerAdapter -> delegate
     else -> Slf4j2SkrollLoggerAdapter(this)

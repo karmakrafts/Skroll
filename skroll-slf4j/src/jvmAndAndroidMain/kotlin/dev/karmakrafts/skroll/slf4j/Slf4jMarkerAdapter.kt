@@ -58,8 +58,13 @@ internal class Slf4jMarkerAdapter(
     override fun contains(name: String): Boolean = children.any { it.name == name }
 }
 
+/** Creates an SLF4J marker backed by this marker, with an initially empty reference collection. */
 fun Marker.asSlf4jMarker(): Slf4jMarker = Slf4jMarkerAdapter(this)
 
+/**
+ * Unwraps a Skroll-backed marker, or obtains a Skroll marker using this marker's name.
+ * References from an unrelated SLF4J marker are not copied.
+ */
 fun Slf4jMarker.asSkrollMarker(): Marker = when (this) {
     is Slf4jMarkerAdapter -> delegate
     else -> Marker(name)

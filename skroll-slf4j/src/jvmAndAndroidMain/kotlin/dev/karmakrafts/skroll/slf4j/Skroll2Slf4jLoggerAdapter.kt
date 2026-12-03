@@ -25,6 +25,15 @@ import org.slf4j.Marker
 import org.slf4j.helpers.MessageFormatter
 import org.slf4j.Logger as Slf4jLogger
 
+/**
+ * Exposes a Skroll logger through SLF4J, formatting parameterized messages with [MessageFormatter].
+ *
+ * Marker overloads convert their marker to Skroll. Throwable overloads use message formatting
+ * rather than forwarding a separate throwable. The single-string `warn` and `error` overloads
+ * currently log at info level; other overloads use their corresponding severity.
+ *
+ * @property delegate Skroll logger used for level checks, naming, and message delivery.
+ */
 open class Skroll2Slf4jLoggerAdapter(
     val delegate: Logger
 ) : Slf4jLogger {
@@ -232,9 +241,9 @@ open class Skroll2Slf4jLoggerAdapter(
 }
 
 /**
- * Converts a Lognity [Logger] to an SLF4J [org.slf4j.Logger].
+ * Exposes this logger through [Skroll2Slf4jLoggerAdapter].
  *
- * If the given logger is already a bridged instance, the underlying SLF4J logger is returned.
+ * If this logger wraps an SLF4J logger, returns that original delegate instead of nesting adapters.
  */
 fun Logger.asSlf4jLogger(): Slf4jLogger = when (this) {
     is Slf4j2SkrollLoggerAdapter -> delegate
