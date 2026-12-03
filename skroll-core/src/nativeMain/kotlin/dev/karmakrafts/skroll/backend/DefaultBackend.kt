@@ -34,7 +34,7 @@ import kotlin.experimental.ExperimentalNativeApi
 internal actual fun getConsoleColorScheme(): ConsoleColorScheme = ConsoleColorScheme.DARK
 
 internal actual fun getOverrideLogLevel(): Level? { // @formatter:off
-    return getenv("LOGNITY_DEFAULT_LEVEL")?.toKStringFromUtf8()?.let(Level::byName)
+    return getenv("SKROLL_DEFAULT_LEVEL")?.toKStringFromUtf8()?.let(Level::byName)
 } // @formatter:on
 
 internal actual fun getDefaultLogLevel(): Level {

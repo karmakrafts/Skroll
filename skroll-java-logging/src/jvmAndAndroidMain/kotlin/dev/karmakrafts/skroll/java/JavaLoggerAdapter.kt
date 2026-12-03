@@ -24,17 +24,17 @@ import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger as JavaLogger
 
-private class LognityJavaLogger(
+private class JavaLoggerAdapter(
     private val delegate: Logger
 ) : JavaLogger(delegate.context[Name]?.name ?: delegate.toString(), null) {
     override fun getLevel(): Level = delegate.level.asJavaLevel()
 
     override fun setLevel(newLevel: Level?) {
-        delegate.level = newLevel?.asLognityLevel() ?: return
+        delegate.level = newLevel?.asSkrollLevel() ?: return
     }
 
     override fun log(record: LogRecord) {
-        delegate.log(record.level.asLognityLevel()) { record.message }
+        delegate.log(record.level.asSkrollLevel()) { record.message }
     }
 }
 
@@ -43,10 +43,10 @@ private class LognityJavaLogger(
  *
  * The returned JUL logger delegates to the underlying Lognity logger:
  * - Reading the level via [JavaLogger.getLevel] reflects the current Lognity level.
- * - Setting the level via [JavaLogger.setLevel] updates the Lognity level using the mapping in [asLognityLevel].
- * - Logging a [LogRecord] forwards the call to Lognity with the mapped level via [asLognityLevel].
+ * - Setting the level via [JavaLogger.setLevel] updates the Lognity level using the mapping in [asSkrollLevel].
+ * - Logging a [LogRecord] forwards the call to Lognity with the mapped level via [asSkrollLevel].
  *
  * This is useful when you need to pass a JUL logger to libraries expecting `java.util.logging.Logger`,
  * while still routing logs through Lognity.
  */
-fun Logger.asJavaLogger(): JavaLogger = LognityJavaLogger(this)
+fun Logger.asJavaLogger(): JavaLogger = JavaLoggerAdapter(this)

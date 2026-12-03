@@ -22,18 +22,20 @@ import dev.karmakrafts.skroll.api.marker.Marker
 import java.util.concurrent.ConcurrentLinkedDeque
 import org.slf4j.Marker as Slf4jMarker
 
-internal class LognitySlf4jMarker(
+internal class Slf4jMarkerAdapter(
     val delegate: Marker
 ) : Slf4jMarker {
     private val children: ConcurrentLinkedDeque<Slf4jMarker> = ConcurrentLinkedDeque()
 
     override fun getName(): String = delegate.name
 
+    @Deprecated("Deprecated in Java")
     override fun add(reference: Slf4jMarker) {
         if (reference in children) return
         children += reference
     }
 
+    @Deprecated("Deprecated in Java")
     override fun remove(reference: Slf4jMarker): Boolean {
         if (reference !in children) return false
         children -= reference
@@ -43,25 +45,22 @@ internal class LognitySlf4jMarker(
     @Deprecated("Deprecated in favour of hasReferences()", replaceWith = ReplaceWith("hasReferences()"))
     override fun hasChildren(): Boolean = children.isNotEmpty()
 
+    @Deprecated("Deprecated in Java")
     override fun hasReferences(): Boolean = children.isNotEmpty()
+
+    @Deprecated("Deprecated in Java")
     override fun iterator(): Iterator<Slf4jMarker> = children.iterator()
+
+    @Deprecated("Deprecated in Java")
     override fun contains(other: Slf4jMarker): Boolean = other in children
+
+    @Deprecated("Deprecated in Java")
     override fun contains(name: String): Boolean = children.any { it.name == name }
 }
 
-/**
- * Converts a Lognity [Marker] to an SLF4J [org.slf4j.Marker].
- *
- * Use this when interacting with libraries that expect SLF4J markers.
- */
-fun Marker.asSlf4jMarker(): Slf4jMarker = LognitySlf4jMarker(this)
+fun Marker.asSlf4jMarker(): Slf4jMarker = Slf4jMarkerAdapter(this)
 
-/**
- * Converts an SLF4J [org.slf4j.Marker] to a Lognity [Marker].
- *
- * If the given marker is already a bridged instance, its original Lognity marker is returned.
- */
-fun Slf4jMarker.asLognityMarker(): Marker = when (this) {
-    is LognitySlf4jMarker -> delegate
+fun Slf4jMarker.asSkrollMarker(): Marker = when (this) {
+    is Slf4jMarkerAdapter -> delegate
     else -> Marker(name)
 }

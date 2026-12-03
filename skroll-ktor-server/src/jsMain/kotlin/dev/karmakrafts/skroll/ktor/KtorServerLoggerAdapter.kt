@@ -28,9 +28,12 @@ import io.ktor.util.logging.LogLevel
 import io.ktor.util.logging.Logger as KtorLogger
 
 @PublishedApi
-internal actual class LognityKtorServerLogger actual constructor(
+internal actual class KtorServerLoggerAdapter actual constructor(
     private val delegate: Logger
 ) : KtorLogger {
+    override val level: LogLevel
+        get() = delegate.level.asKtorLevel()
+
     actual override fun debug(message: String) = delegate.debug { message }
     actual override fun debug(message: String, cause: Throwable) = delegate.debug(cause) { message }
     actual override fun error(message: String) = delegate.error { message }
@@ -41,7 +44,4 @@ internal actual class LognityKtorServerLogger actual constructor(
     actual override fun trace(message: String, cause: Throwable) = delegate.trace(cause) { message }
     actual override fun warn(message: String) = delegate.warn { message }
     actual override fun warn(message: String, cause: Throwable) = delegate.warn(cause) { message }
-
-    override val level: LogLevel
-        get() = delegate.level.asKtorLevel()
 }

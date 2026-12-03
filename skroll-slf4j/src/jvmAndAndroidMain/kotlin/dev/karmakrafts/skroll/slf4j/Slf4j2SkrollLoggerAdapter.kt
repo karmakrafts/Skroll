@@ -34,7 +34,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock.System
 import org.slf4j.Logger as Slf4jLogger
 
-internal class Slf4jLognityLogger(
+internal class Slf4j2SkrollLoggerAdapter(
     val delegate: Slf4jLogger
 ) : Logger {
     override val config: Config = Config(Backend.configSpec)
@@ -65,12 +65,7 @@ internal class Slf4jLognityLogger(
     }
 }
 
-/**
- * Converts an SLF4J [org.slf4j.Logger] to a Lognity [Logger].
- *
- * If the given logger is already a bridged instance, the underlying Lognity logger is returned.
- */
-fun Slf4jLogger.asLognityLogger(): Logger = when (this) {
-    is LognitySlf4jLogger -> delegate
-    else -> Slf4jLognityLogger(this)
+fun Slf4jLogger.asSkrollLogger(): Logger = when (this) {
+    is Skroll2Slf4jLoggerAdapter -> delegate
+    else -> Slf4j2SkrollLoggerAdapter(this)
 }

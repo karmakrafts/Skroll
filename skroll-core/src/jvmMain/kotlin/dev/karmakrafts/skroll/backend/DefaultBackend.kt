@@ -30,8 +30,8 @@ import dev.karmakrafts.skroll.appender.ExtendedConsoleAppender
 internal actual fun getConsoleColorScheme(): ConsoleColorScheme = ConsoleColorScheme.DARK
 
 internal actual fun getOverrideLogLevel(): Level? { // @formatter:off
-    return System.getenv("LOGNITY_DEFAULT_LEVEL")?.let(Level::byName)
-        ?: System.getProperty("lognity.default.level")?.let(Level::byName)
+    return System.getenv("SKROLL_DEFAULT_LEVEL")?.let(Level::byName)
+        ?: System.getProperty("skroll.default.level")?.let(Level::byName)
 } // @formatter:on
 
 internal actual fun getDefaultLogLevel(): Level = getOverrideLogLevel() ?: Level.INFO

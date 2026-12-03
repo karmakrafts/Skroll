@@ -60,18 +60,8 @@ internal expect fun createSystemLogAppender( // @formatter:off
     name: String?
 ): Appender // @formatter:on
 
-/**
- * The default implementation of the Lognity [Backend].
- *
- * This object manages the lifecycle of the logging system, including:
- * - Providing the default [Level] and [Formatter].
- * - Handling [ConfigSpec] and [ContextSpec].
- * - Creating [Logger] and [Marker] instances.
- * - Managing a [CoroutineScope] for asynchronous operations like file writing.
- * - Registering shutdown hooks to ensure proper cleanup.
- */
 object DefaultBackend : Backend {
-    override val name: String = "Lognity"
+    override val name: String = "Skroll"
     override val defaultLevel: Level = getDefaultLogLevel()
     override val overrideLevel: Level? = getOverrideLogLevel()
     override val consoleColorScheme: ConsoleColorScheme = getConsoleColorScheme()
@@ -79,7 +69,7 @@ object DefaultBackend : Backend {
     private val coroutineScopeProvider: AtomicReference<() -> CoroutineScope> = AtomicReference {
         val supervisorJob = SupervisorJob()
         ShutdownHandler.register(supervisorJob::cancel, priority = 100)
-        CoroutineScope(Dispatchers.Default + supervisorJob + CoroutineName("Lognity"))
+        CoroutineScope(Dispatchers.Default + supervisorJob + CoroutineName("Skroll"))
     }
 
     override val coroutineScope: CoroutineScope by lazy( // @formatter:off

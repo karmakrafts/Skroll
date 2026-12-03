@@ -23,7 +23,7 @@ package dev.karmakrafts.skroll.util
 import web.window.window
 
 internal external interface ProcessEnv : JsAny {
-    val LOGNITY_DEFAULT_LEVEL: String?
+    val SKROLL_DEFAULT_LEVEL: String?
 }
 
 internal external interface Process : JsAny {

@@ -146,7 +146,7 @@ data class SerializableConfig( // @formatter:off
         fun load(source: Source): SerializableConfig {
             val config = json.decodeFromString<SerializableConfig>(source.readString())
             check(config.version == VERSION) {
-                "Incompatible lognity config version ${config.version}, expected $VERSION"
+                "Incompatible Skroll config version ${config.version}, expected $VERSION"
             }
             return config
         }

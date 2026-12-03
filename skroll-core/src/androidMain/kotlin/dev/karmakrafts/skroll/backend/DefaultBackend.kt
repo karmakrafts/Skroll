@@ -31,7 +31,7 @@ import dev.karmakrafts.skroll.appender.LogcatAppender
 internal actual fun getConsoleColorScheme(): ConsoleColorScheme = ConsoleColorScheme.DARK
 
 internal actual fun getOverrideLogLevel(): Level? {
-    return System.getProperty("lognity.default.level")?.let { levelName ->
+    return System.getProperty("skroll.default.level")?.let { levelName ->
         Level.entries.find { it.name == levelName }
     }
 }

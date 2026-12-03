@@ -25,7 +25,7 @@ import org.slf4j.Marker
 import org.slf4j.helpers.MessageFormatter
 import org.slf4j.Logger as Slf4jLogger
 
-open class LognitySlf4jLogger(
+open class Skroll2Slf4jLoggerAdapter(
     val delegate: Logger
 ) : Slf4jLogger {
     override fun getName(): String = delegate.context[Name]?.name ?: delegate.toString()
@@ -50,26 +50,25 @@ open class LognitySlf4jLogger(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun trace(marker: Marker?, message: String) = delegate.trace(marker?.asLognityMarker()) { message }
+    override fun trace(marker: Marker?, message: String) = delegate.trace(marker?.asSkrollMarker()) { message }
 
-    override fun trace(marker: Marker?, format: String, arg: Any?) = delegate.trace(marker?.asLognityMarker()) {
+    override fun trace(marker: Marker?, format: String, arg: Any?) = delegate.trace(marker?.asSkrollMarker()) {
         MessageFormatter.format(format, arg).message
     }
 
     override fun trace(marker: Marker?, format: String, arg1: Any?, arg2: Any?) =
-        delegate.trace(marker?.asLognityMarker()) {
+        delegate.trace(marker?.asSkrollMarker()) {
             MessageFormatter.format(format, arg1, arg2).message
         }
 
     override fun trace(marker: Marker?, format: String, vararg argArray: Any?) =
-        delegate.trace(marker?.asLognityMarker()) {
+        delegate.trace(marker?.asSkrollMarker()) {
             MessageFormatter.arrayFormat(format, argArray).message
         }
 
-    override fun trace(marker: Marker?, message: String, cause: Throwable?) =
-        delegate.trace(marker?.asLognityMarker()) {
-            MessageFormatter.format(message, cause).message
-        }
+    override fun trace(marker: Marker?, message: String, cause: Throwable?) = delegate.trace(marker?.asSkrollMarker()) {
+        MessageFormatter.format(message, cause).message
+    }
 
     override fun isDebugEnabled(): Boolean = delegate.level <= Level.DEBUG
     override fun isDebugEnabled(marker: Marker?): Boolean = isDebugEnabled
@@ -91,26 +90,25 @@ open class LognitySlf4jLogger(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun debug(marker: Marker?, message: String) = delegate.debug(marker?.asLognityMarker()) { message }
+    override fun debug(marker: Marker?, message: String) = delegate.debug(marker?.asSkrollMarker()) { message }
 
-    override fun debug(marker: Marker?, format: String, arg: Any?) = delegate.debug(marker?.asLognityMarker()) {
+    override fun debug(marker: Marker?, format: String, arg: Any?) = delegate.debug(marker?.asSkrollMarker()) {
         MessageFormatter.format(format, arg).message
     }
 
     override fun debug(marker: Marker?, format: String, arg1: Any?, arg2: Any?) =
-        delegate.debug(marker?.asLognityMarker()) {
+        delegate.debug(marker?.asSkrollMarker()) {
             MessageFormatter.format(format, arg1, arg2).message
         }
 
     override fun debug(marker: Marker?, format: String, vararg argArray: Any?) =
-        delegate.debug(marker?.asLognityMarker()) {
+        delegate.debug(marker?.asSkrollMarker()) {
             MessageFormatter.arrayFormat(format, argArray).message
         }
 
-    override fun debug(marker: Marker?, message: String, cause: Throwable?) =
-        delegate.debug(marker?.asLognityMarker()) {
-            MessageFormatter.format(message, cause).message
-        }
+    override fun debug(marker: Marker?, message: String, cause: Throwable?) = delegate.debug(marker?.asSkrollMarker()) {
+        MessageFormatter.format(message, cause).message
+    }
 
     override fun isInfoEnabled(): Boolean = delegate.level <= Level.INFO
     override fun isInfoEnabled(marker: Marker?): Boolean = isInfoEnabled
@@ -132,23 +130,23 @@ open class LognitySlf4jLogger(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun info(marker: Marker?, message: String) = delegate.info(marker?.asLognityMarker()) { message }
+    override fun info(marker: Marker?, message: String) = delegate.info(marker?.asSkrollMarker()) { message }
 
-    override fun info(marker: Marker?, format: String, arg: Any?) = delegate.info(marker?.asLognityMarker()) {
+    override fun info(marker: Marker?, format: String, arg: Any?) = delegate.info(marker?.asSkrollMarker()) {
         MessageFormatter.format(format, arg).message
     }
 
     override fun info(marker: Marker?, format: String, arg1: Any?, arg2: Any?) =
-        delegate.info(marker?.asLognityMarker()) {
+        delegate.info(marker?.asSkrollMarker()) {
             MessageFormatter.format(format, arg1, arg2).message
         }
 
     override fun info(marker: Marker?, format: String, vararg argArray: Any?) =
-        delegate.info(marker?.asLognityMarker()) {
+        delegate.info(marker?.asSkrollMarker()) {
             MessageFormatter.arrayFormat(format, argArray).message
         }
 
-    override fun info(marker: Marker?, message: String, cause: Throwable?) = delegate.info(marker?.asLognityMarker()) {
+    override fun info(marker: Marker?, message: String, cause: Throwable?) = delegate.info(marker?.asSkrollMarker()) {
         MessageFormatter.format(message, cause).message
     }
 
@@ -172,23 +170,23 @@ open class LognitySlf4jLogger(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun warn(marker: Marker?, message: String) = delegate.warn(marker?.asLognityMarker()) { message }
+    override fun warn(marker: Marker?, message: String) = delegate.warn(marker?.asSkrollMarker()) { message }
 
-    override fun warn(marker: Marker?, format: String, arg: Any?) = delegate.warn(marker?.asLognityMarker()) {
+    override fun warn(marker: Marker?, format: String, arg: Any?) = delegate.warn(marker?.asSkrollMarker()) {
         MessageFormatter.format(format, arg).message
     }
 
     override fun warn(marker: Marker?, format: String, arg1: Any?, arg2: Any?) =
-        delegate.warn(marker?.asLognityMarker()) {
+        delegate.warn(marker?.asSkrollMarker()) {
             MessageFormatter.format(format, arg1, arg2).message
         }
 
     override fun warn(marker: Marker?, format: String, vararg argArray: Any?) =
-        delegate.warn(marker?.asLognityMarker()) {
+        delegate.warn(marker?.asSkrollMarker()) {
             MessageFormatter.arrayFormat(format, argArray).message
         }
 
-    override fun warn(marker: Marker?, message: String, cause: Throwable?) = delegate.warn(marker?.asLognityMarker()) {
+    override fun warn(marker: Marker?, message: String, cause: Throwable?) = delegate.warn(marker?.asSkrollMarker()) {
         MessageFormatter.format(message, cause).message
     }
 
@@ -212,26 +210,25 @@ open class LognitySlf4jLogger(
         MessageFormatter.format(message, cause).message
     }
 
-    override fun error(marker: Marker?, message: String) = delegate.error(marker?.asLognityMarker()) { message }
+    override fun error(marker: Marker?, message: String) = delegate.error(marker?.asSkrollMarker()) { message }
 
-    override fun error(marker: Marker?, format: String, arg: Any?) = delegate.error(marker?.asLognityMarker()) {
+    override fun error(marker: Marker?, format: String, arg: Any?) = delegate.error(marker?.asSkrollMarker()) {
         MessageFormatter.format(format, arg).message
     }
 
     override fun error(marker: Marker?, format: String, arg1: Any?, arg2: Any?) =
-        delegate.error(marker?.asLognityMarker()) {
+        delegate.error(marker?.asSkrollMarker()) {
             MessageFormatter.format(format, arg1, arg2).message
         }
 
     override fun error(marker: Marker?, format: String, vararg argArray: Any?) =
-        delegate.error(marker?.asLognityMarker()) {
+        delegate.error(marker?.asSkrollMarker()) {
             MessageFormatter.arrayFormat(format, argArray).message
         }
 
-    override fun error(marker: Marker?, message: String, cause: Throwable?) =
-        delegate.error(marker?.asLognityMarker()) {
-            MessageFormatter.format(message, cause).message
-        }
+    override fun error(marker: Marker?, message: String, cause: Throwable?) = delegate.error(marker?.asSkrollMarker()) {
+        MessageFormatter.format(message, cause).message
+    }
 }
 
 /**
@@ -240,6 +237,6 @@ open class LognitySlf4jLogger(
  * If the given logger is already a bridged instance, the underlying SLF4J logger is returned.
  */
 fun Logger.asSlf4jLogger(): Slf4jLogger = when (this) {
-    is Slf4jLognityLogger -> delegate
-    else -> LognitySlf4jLogger(this)
+    is Slf4j2SkrollLoggerAdapter -> delegate
+    else -> Skroll2Slf4jLoggerAdapter(this)
 }

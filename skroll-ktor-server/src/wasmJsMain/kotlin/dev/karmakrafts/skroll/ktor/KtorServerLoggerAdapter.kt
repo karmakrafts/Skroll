@@ -28,7 +28,7 @@ import io.ktor.util.logging.LogLevel
 import io.ktor.util.logging.Logger as KtorLogger
 
 @PublishedApi
-internal actual class LognityKtorServerLogger actual constructor(
+internal actual class KtorServerLoggerAdapter actual constructor(
     private val delegate: Logger
 ) : KtorLogger {
     override val level: LogLevel

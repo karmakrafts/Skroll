@@ -38,7 +38,7 @@ internal actual fun getConsoleColorScheme(): ConsoleColorScheme =
 
 internal actual fun getOverrideLogLevel(): Level? {
     if (isNode) {
-        val levelName = getProcess().env.LOGNITY_DEFAULT_LEVEL ?: return null
+        val levelName = getProcess().env.SKROLL_DEFAULT_LEVEL ?: return null
         return Level.entries.find { it.name.equals(levelName, true) }
     }
     val params = URLSearchParams(window.location.search)
