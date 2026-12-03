@@ -15,8 +15,8 @@
 | [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Frepo.maven.apache.org%2Fmaven2%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/karbide/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
 | [![](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Fdev%2Fkarmakrafts%2Fskroll%2Fskroll-api%2Fmaven-metadata.xml)](https://git.karmakrafts.dev/kk/karbide/-/packages) | [![](https://img.shields.io/badge/2.5.0-blue?logo=kotlin&label=kotlin)](https://kotlinlang.org/) |
 
-A lightweight logging facade and rich implementation for Kotlin Multiplatform.  
-The official spiritual successor to the Lognity project.
+A lightweight logging facade and rich implementation for Kotlin Multiplatform.    
+The official spiritual successor to Lognity.
 
 ### How to use it
 
